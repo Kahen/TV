@@ -5,13 +5,16 @@ import android.net.Uri;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.MimeTypes;
 
 import com.fongmi.android.tv.bean.Danmaku;
 import com.fongmi.android.tv.bean.Drm;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Sub;
+import com.fongmi.android.tv.bean.Timeshift;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.utils.UrlUtil;
+import com.github.catvod.utils.Auth;
+import com.github.catvod.utils.UriUtil;
 import com.google.common.net.HttpHeaders;
 
 import java.util.ArrayList;
@@ -30,6 +33,11 @@ public class PlaySpec {
     private String key;
     private String url;
     private Drm drm;
+    private Auth.Context auth;
+    private Timeshift timeshift;
+    private long endingMs;
+    private Float initialSpeed;
+    private int isoEditionIndex = C.INDEX_UNSET;
 
     private PlaySpec(String key, String url, Map<String, String> headers, String format, Drm drm, List<Sub> subs, List<Danmaku> danmakus, MediaMetadata metadata) {
         this.key = key;
@@ -54,15 +62,40 @@ public class PlaySpec {
     }
 
     public static PlaySpec from(Result result, String key, MediaMetadata metadata) {
-        return new PlaySpec(key, result.getRealUrl(), result.getHeader(), result.getFormat(), result.getDrm(), result.getSubs(), result.getDanmaku(), metadata);
+        PlaySpec spec = new PlaySpec(key, result.getRealUrl(), result.getHeader(), result.getFormat(), result.getDrm(), result.getSubs(), result.getDanmaku(), metadata);
+        spec.auth = result.getAuth();
+        spec.timeshift = result.getTimeshift();
+        return spec;
     }
 
     public static PlaySpec fromParse(Result result, String key, MediaMetadata metadata) {
-        return new PlaySpec(key, null, null, result.getFormat(), result.getDrm(), result.getSubs(), result.getDanmaku(), metadata);
+        PlaySpec spec = new PlaySpec(key, null, null, result.getFormat(), result.getDrm(), result.getSubs(), result.getDanmaku(), metadata);
+        spec.auth = result.getAuth();
+        spec.timeshift = result.getTimeshift();
+        return spec;
     }
 
     public String getKey() {
         return key;
+    }
+
+    public long getEnding() {
+        return endingMs;
+    }
+
+    public PlaySpec setEnding(long endingMs) {
+        this.endingMs = Math.max(0, endingMs);
+        return this;
+    }
+
+    @Nullable
+    public Float getInitialSpeed() {
+        return initialSpeed;
+    }
+
+    public PlaySpec setInitialSpeed(@Nullable Float initialSpeed) {
+        this.initialSpeed = initialSpeed;
+        return this;
     }
 
     public void setKey(String key) {
@@ -78,18 +111,46 @@ public class PlaySpec {
     }
 
     public Uri getUri() {
-        return UrlUtil.uri(url);
+        return UriUtil.uri(auth == null ? url : auth.getUrl(url, headers == null ? Map.of() : headers));
+    }
+
+    public Auth.Context getAuth() {
+        return auth;
+    }
+
+    public Timeshift getTimeshift() {
+        return timeshift;
+    }
+
+    public int getIsoEditionIndex() {
+        return isoEditionIndex;
+    }
+
+    public void setIsoEditionIndex(int isoEditionIndex) {
+        this.isoEditionIndex = isoEditionIndex;
     }
 
     public Map<String, String> getHeaders() {
-        return headers;
+        if (auth == null) return headers;
+        Map<String, String> additions = auth.getHeaders(url, headers == null ? Map.of() : headers);
+        if (additions.isEmpty()) return headers;
+        Map<String, String> prepared = headers == null ? new HashMap<>() : new HashMap<>(headers);
+        prepared.putAll(additions);
+        return prepared;
     }
 
     public void setHeaders(Map<String, String> headers) {
         this.headers = headers;
     }
 
+    public void refresh() {
+        headers = new HashMap<>(headers == null ? Map.of() : headers);
+        headers.keySet().removeIf(HttpHeaders.CACHE_CONTROL::equalsIgnoreCase);
+        headers.put(HttpHeaders.CACHE_CONTROL, "no-cache");
+    }
+
     public String getFormat() {
+        if ((format == null || format.isEmpty()) && url != null && url.contains("/proxy/mpd/")) return MimeTypes.APPLICATION_MPD;
         return format;
     }
 
@@ -153,7 +214,7 @@ public class PlaySpec {
         else selectDanmaku(item);
     }
 
-    private void clearDanmaku() {
+    public void clearDanmaku() {
         danmakus.forEach(item -> item.setSelected(false));
     }
 

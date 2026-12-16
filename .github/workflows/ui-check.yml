@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -43,6 +44,21 @@ jobs:
           cmdline-tools-version: '14742923'
           packages: 'platforms;android-37.0 build-tools;37.0.0'
           log-accepted-android-sdk-licenses: false
+      - name: Compile changed UI resources without linking
+        run: |
+          work="$(mktemp -d "${RUNNER_TEMP}/tv-aapt.XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          aapt="${ANDROID_HOME:?}/build-tools/37.0.0/aapt2"
+          test -x "$aapt"
+          git diff --name-only -z --diff-filter=ACMR HEAD^1 HEAD > "$work/paths"
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              app/src/*/res/*/*.xml)
+                printf 'Compiling %s\n' "$path"
+                "$aapt" compile -o "$(mktemp -d "$work/file.XXXXXX")" "$path"
+                ;;
+            esac
+          done < "$work/paths"
       - name: Generate a disposable local signing key
         run: |
           test ! -e local.properties

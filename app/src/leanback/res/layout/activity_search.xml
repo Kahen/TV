@@ -18,7 +18,12 @@
         <androidx.appcompat.widget.LinearLayoutCompat
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:background="@drawable/shape_search_query_panel"
+            android:gravity="center_vertical"
+            android:minHeight="54dp"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
 
             <com.fongmi.android.tv.ui.custom.CustomMic
                 android:id="@+id/mic"
@@ -47,9 +52,9 @@
                 android:nextFocusDown="@id/keyboard"
                 android:singleLine="true"
                 android:textColor="@color/white"
-                android:textColorHint="@color/white"
+                android:textColorHint="#B7C5D9"
                 android:textCursorDrawable="@drawable/shape_cursor"
-                android:textSize="24sp" />
+                android:textSize="22sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
@@ -91,10 +96,12 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="12dp"
+                    android:accessibilityHeading="true"
+                    android:fontFamily="sans-serif-medium"
                     android:text="@string/search_record"
-                    android:textColor="@color/white"
-                    android:textSize="24sp" />
+                    android:textColor="#E1E8F3"
+                    android:textSize="20sp" />
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/recordRecycler"
@@ -113,10 +120,12 @@
                 android:id="@+id/word"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="12dp"
+                android:accessibilityHeading="true"
+                android:fontFamily="sans-serif-medium"
                 android:text="@string/search_hot"
-                android:textColor="@color/white"
-                android:textSize="24sp" />
+                android:textColor="#E1E8F3"
+                android:textSize="20sp" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/wordRecycler"

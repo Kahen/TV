@@ -10,6 +10,7 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/shape_mobile_search_toolbar"
         app:menu="@menu/menu_search"
         app:navigationIconTint="@android:color/white">
 
@@ -44,6 +45,7 @@
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/record"
+                android:accessibilityHeading="true"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
@@ -70,6 +72,7 @@
 
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/word"
+                android:accessibilityHeading="true"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"

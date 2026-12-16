@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tv_card_focus_edge">#101722</color>
+    <color name="tv_card_focus_ring">#ADCBFF</color>
+</resources>

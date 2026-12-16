@@ -34,5 +34,6 @@ interaction checklist, and an installable test candidate if the toolchain
 supports it. Android SDK 37, JDK 21, local signing setup and runtime inputs
 must be verified first. Use a test signature only for internal candidates;
 never claim a candidate can overwrite an official APK signed by another key.
-Keep release unchanged pending the owner's acceptance. New features belong
-to separate work after this UI pass.
+Merge independently verified UI pull requests after review and checks. Owner
+acceptance is for the completed candidate, not a code merge gate. Do not
+publish APKs automatically. New features belong to separate work after this UI pass.

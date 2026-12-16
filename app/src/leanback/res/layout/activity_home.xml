@@ -10,12 +10,17 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="6dp"
         android:animateLayoutChanges="true"
+        android:background="@drawable/shape_home_masthead"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingTop="24dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="8dp">
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -33,17 +38,19 @@
             android:layout_weight="1"
             android:ellipsize="marquee"
             android:focusable="false"
+            android:fontFamily="sans-serif-medium"
             android:singleLine="true"
             android:text="@string/app_name"
             android:textColor="@color/white"
-            android:textSize="24sp" />
+            android:textSize="25sp" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/clock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/white"
-            android:textSize="24sp"
+            android:fontFeatureSettings="tnum"
+            android:textColor="#D4DFEE"
+            android:textSize="18sp"
             tools:text="09:20:00" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>

@@ -1,9 +1,12 @@
 package com.fongmi.android.tv.player.media;
 
-import java.nio.charset.StandardCharsets;
+import android.net.Uri;
+
+import androidx.media3.common.MediaSegment;
+
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import java.util.function.Function;
 
 public final class ConcatenatingUrl {
 
@@ -11,42 +14,34 @@ public final class ConcatenatingUrl {
         return url != null && url.contains("***") && url.contains("|||");
     }
 
-    public static List<Segment> parse(String url) {
+    public static boolean isValid(String url) {
+        if (!matches(url)) return true;
+        try {
+            parse(url, Uri::parse);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public static List<MediaSegment> parse(String url, Function<String, Uri> toUri) {
         if (!matches(url)) return List.of();
-        List<Segment> segments = new ArrayList<>();
+        List<MediaSegment> segments = new ArrayList<>();
         long durationMs = 0;
         for (String entry : url.split("\\*\\*\\*", -1)) {
-            Segment segment = parseSegment(entry, durationMs);
-            durationMs += segment.durationMs();
+            MediaSegment segment = parseSegment(entry, toUri);
+            durationMs = segment.endPositionMs(durationMs);
             segments.add(segment);
         }
         return List.copyOf(segments);
     }
 
-    private static Segment parseSegment(String entry, long durationMs) {
+    private static MediaSegment parseSegment(String entry, Function<String, Uri> toUri) {
         int separator = entry.lastIndexOf("|||");
         if (separator <= 0) throw new IllegalArgumentException("Missing segment URL or duration");
         String source = entry.substring(0, separator).trim();
         long lengthMs = Long.parseLong(entry.substring(separator + 3).trim());
-        if (source.isEmpty() || lengthMs <= 0 || lengthMs > Long.MAX_VALUE / 1000 - durationMs) throw new IllegalArgumentException("Invalid segment URL or duration");
-        return new Segment(source, lengthMs);
-    }
-
-    public static String toEdl(String url) {
-        List<Segment> segments = parse(url);
-        if (segments.isEmpty()) return url;
-        StringBuilder edl = new StringBuilder();
-        for (Segment segment : segments) appendSegment(edl, segment);
-        return "edl://" + edl;
-    }
-
-    private static void appendSegment(StringBuilder edl, Segment segment) {
-        if (edl.length() > 0) edl.append(';');
-        String source = segment.url();
-        edl.append('%').append(source.getBytes(StandardCharsets.UTF_8).length).append('%').append(source);
-        edl.append(String.format(Locale.ROOT, ",0,%d.%03d", segment.durationMs() / 1000, segment.durationMs() % 1000));
-    }
-
-    public record Segment(String url, long durationMs) {
+        if (source.isEmpty()) throw new IllegalArgumentException("Invalid segment URL");
+        return new MediaSegment(toUri.apply(source), lengthMs);
     }
 }

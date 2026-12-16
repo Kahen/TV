@@ -61,7 +61,6 @@
     <string name="play_backward_hint">Reverse play switched</string>
     <string name="play_switch_flag">Switching flag to <xliff:g name="name">%s</xliff:g></string>
     <string name="play_switch_site">Switching site to <xliff:g name="name">%s</xliff:g></string>
-    <string name="play_switch_parse">Switching parse to <xliff:g name="name">%s</xliff:g></string>
 
     <!-- Playback Setting -->
     <string name="setting_tab_offset">Offset</string>
@@ -286,12 +285,21 @@
     <string name="setting_on">On</string>
 
     <string name="module_bdj">BD-J</string>
-    <string name="module_thunder">Thunder</string>
-    <string name="module_version">Version: %1$s</string>
+    <string name="module_ocr" translatable="false">OCR</string>
+    <string name="module_thunder" translatable="false">Thunder</string>
+    <string name="module_description_mpv">An optional playback engine with support for custom settings via mpv.conf and Lua scripts.</string>
+    <string name="module_description_ocr">Recognizes text in images, including subtitles for translation and text CAPTCHAs.</string>
+    <string name="module_description_bdj">Opens interactive BD-J menus on Blu-ray ISO images.</string>
+    <string name="module_description_python">Runs Python-based sources.</string>
+    <string name="module_description_nodejs">Runs Node.js-based sources.</string>
+    <string name="module_description_quickjs">Runs QuickJS-based sources.</string>
+    <string name="module_description_thunder">Plays videos from magnet links, torrent files, and Thunder, ED2K, or FTP links.</string>
+    <string name="module_description_silero">Detects speech in audio tracks for translation.</string>
+    <string name="module_description_newpipe">Extracts YouTube videos, playlists and subtitles for native playback.</string>
+    <string name="module_status_version" translatable="false">%1$s · %2$s</string>
     <string name="module_installing">Installing…</string>
     <string name="module_cancelling">Cancelling…</string>
     <string name="module_cancelled">Cancelled</string>
-    <string name="module_complete">Installed</string>
     <string name="module_failed">Failed: %1$s</string>
     <string name="module_cancel">Cancel</string>
     <string name="module_failed_title">Operation failed</string>
@@ -322,7 +330,6 @@
     <string name="module_remove">Remove</string>
     <string name="module_removing">Removing…</string>
     <string name="module_confirm_remove">Confirm removal in the system dialog</string>
-    <string name="module_removed">Removed</string>
 
     <!-- Backup & Restore -->
     <string name="restore_select">Select backup</string>
@@ -338,8 +345,6 @@
     <string name="player_render">Video output</string>
     <string name="player_background">Background play</string>
     <string name="player_audio_pass_through">Audio passthrough</string>
-    <string name="player_audio_decode">Audio software decode</string>
-    <string name="player_video_decode">Video software decode</string>
     <string name="player_dolby_vision_output">Dolby Vision</string>
     <string name="player_aac_track">Prefer aac track</string>
     <string name="player_adblock">Remove ads</string>
@@ -360,12 +365,9 @@
     <string name="player_mpv_vulkan">Vulkan</string>
     <string name="player_motion_restart">Applies the next time you open a video</string>
     <string name="player_motion">Frame interpolation</string>
-    <string name="player_motion_unavailable">Unavailable</string>
     <string name="player_motion_fps">%1$d fps</string>
     <string name="player_motion_capped">Target: %1$.2f fps (display limit)</string>
     <string name="player_motion_failed">Unable to change interpolation</string>
-    <string name="player_mpv_conf_priority_hint">Reopen playback to load mpv.conf. Subtitle layout uses the app settings. Media options, scripts, and controls can modify options afterward. volume is the control volume baseline.</string>
-    <string name="player_mpv_conf_conflict_hint">Player controls manage: %1$s. Media options, scripts, and controls follow the last write; volume is the control volume baseline.</string>
     <string name="player_mpv_conf_import_success">Loaded mpv.conf. Tap OK to save.</string>
     <string name="player_mpv_conf_import_failed">Unable to import mpv.conf</string>
     <string name="player_mpv_conf_save_failed">Unable to save mpv.conf</string>
@@ -399,6 +401,7 @@
     <string name="error_config_get">Configuration get failed</string>
     <string name="error_spider_load">Unable to load crawler</string>
     <string name="error_file_open">Unable to open file</string>
+    <string name="error_subtitle_add">Unable to add the subtitle to the current video</string>
     <string name="error_file_save">Unable to save file</string>
     <string name="error_play_next">It\'s the last episode!</string>
     <string name="error_play_prev">It\'s the first episode!</string>
@@ -408,6 +411,9 @@
     <string name="error_episode_missing">Cannot restore the saved episode. Select another episode.</string>
     <string name="error_episode_not_found">Cannot find the requested episode. Select another episode.</string>
     <string name="error_play_flag">No flag data</string>
+    <string name="error_youtube_verification">YouTube requires verification to continue playback</string>
+    <string name="error_youtube_pending">YouTube playback verification is still pending</string>
+    <string name="error_youtube_quality">%1$s. Select %2$s to resume playback.</string>
     <string name="error_play_timeout">Timed out</string><string name="error_audio_effect_unsupported">Audio settings are unavailable for the current playback mode</string>
     <string name="bdj_preparing">Preparing BD-J menu</string>
     <string name="error_bdj_prepare">ISO menu check or BD-J setup failed: %1$s</string>
@@ -620,7 +626,6 @@
     <string name="error_mpv_runtime">MPV is unavailable. Using ExoPlayer: %1$s</string>
     <string name="transfer_paused">Paused</string>
     <string name="transfer_resume">Continue</string>
-    <string name="transfer_detail">%1$s/s · %2$s remaining</string>
 
     <string name="auto_resume">Continue playing</string>
     <string name="auto_current_episode">Current episode</string>
@@ -634,5 +639,91 @@
     <string name="dialog_max_length">Enter at most %1$d characters</string>
     <string name="dialog_min_choices">Select at least %1$d options</string>
     <string name="dialog_max_choices">Select at most %1$d options</string>
+
+    <string name="content_translate">Translate</string>
+    <string name="subtitle_translation_title">Subtitle translation</string>
+    <string name="audio_translation_title">Audio track translation</string>
+    <string name="audio_translation_offset">Translated subtitle offset</string>
+    <string name="audio_translation_start_failed">Could not start audio translation. Check the service settings.</string>
+    <string name="audio_translation_language_failed">Could not change the translation language.</string>
+    <string name="content_translation_language">Translation language</string>
+    <string name="content_translation_check_settings">Check the translation service settings.</string>
+    <string name="translation_service">Translation service</string>
+    <string name="translation_api_key">API key</string>
+    <string name="translation_custom_service">Custom service</string>
+    <string name="translation_base_url">Base URL</string>
+    <string name="translation_optional_token">Token (optional)</string>
+    <string name="translation_custom_invalid_url">Enter a valid base URL. A token requires HTTPS.</string>
+    <string name="translation_custom_endpoint_unavailable">The custom translation endpoint is unavailable.</string>
+    <string name="translation_custom_language_unsupported">The custom service does not support this language.</string>
+    <string name="translation_custom_config_changed">The playback configuration changed. Reopen this service.</string>
+    <string name="translation_model">Model</string>
+    <string name="translation_custom_model">Custom model ID</string>
+    <string name="translation_enable">Use this service</string>
+    <string name="translation_disabled">Off</string>
+    <string name="translation_enabled">On</string>
+    <string name="translation_needs_setup">Setup required</string>
+    <string name="translation_sorting">Moving</string>
+    <string name="translation_auto_sort">Sort</string>
+    <string name="translation_auto_sort_done">Services sorted by response time.</string>
+    <string name="translation_auto_sort_failed">No service passed the test. Order kept.</string>
+    <string name="translation_auto_sort_changed">Settings changed. Run auto-sort again.</string>
+    <string name="translation_save">Save</string>
+    <string name="translation_stop_test">Stop test</string>
+    <string name="translation_test_result">%1$s\n%2$s</string>
+    <string name="translation_no_service">Set up and enable a translation service in Player settings.</string>
+    <string name="translation_invalid_key">Enter a valid API key.</string>
+    <string name="translation_invalid_model">Enter a valid model name.</string>
+    <string name="translation_deepl" translatable="false">DeepL</string>
+    <string name="translation_mymemory" translatable="false">MyMemory</string>
+    <string name="translation_index" translatable="false">Bilibili</string>
+    <string name="translation_google_gtx" translatable="false">Google</string>
+    <string name="translation_gemini" translatable="false">Gemini</string>
+    <string name="translation_openai" translatable="false">OpenAI</string>
+    <string name="translation_claude" translatable="false">Claude</string>
+    <string name="translation_deepseek" translatable="false">DeepSeek</string>
+    <string name="translation_doubao">Doubao</string>
+    <string name="translation_chatgpt" translatable="false">ChatGPT</string>
+    <string name="chatgpt_sign_in">Sign in</string>
+    <string name="chatgpt_another_account">Use another ChatGPT account</string>
+    <string name="chatgpt_pending">Finish signing in on this device’s browser.</string>
+    <string name="chatgpt_permission">Sign in and allow ChatGPT plan usage to enable translation.</string>
+    <string name="chatgpt_error">ChatGPT sign-in failed or expired. Try again.</string>
+    <string name="chatgpt_browser_required">Install a browser on this device to sign in to ChatGPT.</string>
+    <string name="chatgpt_sign_out">Sign out</string>
+    <string name="chatgpt_usage">Usage</string>
+    <string name="chatgpt_signed_out_locally">Signed out on this device. You can also disconnect the app in ChatGPT settings.</string>
+    <string name="chatgpt_sign_out_error">Could not sign out. Try again.</string>
+    <string name="chatgpt_rate_limit">ChatGPT usage limit reached. Check Usage in translation service settings.</string>
+    <string name="chatgpt_plan_unavailable">ChatGPT plan usage is unavailable for this account or workspace.</string>
+    <string name="content_translation_reading">Reading subtitle file…</string>
+    <string name="content_translation_progress">Translating %1$d/%2$d</string>
+    <string name="content_translation_ready">Translation added to subtitle tracks</string>
+    <string name="content_translation_failed">Translation failed</string>
+    <string name="content_translation_rate_limited">Translation service rate limit reached. Try again later.</string>
+    <string name="content_translation_track">%1$s · %2$s (translation)</string>
+    <string name="content_translation_traditional_chinese">Traditional Chinese</string>
+    <string name="content_translation_simplified_chinese">Simplified Chinese</string>
+    <string name="content_translation_source">Subtitle %1$d</string>
+
+    <string name="content_translation_live">Translate current subtitle as it plays</string>
+
+    <string name="content_translation_embedded">Translate the selected embedded track</string>
+    <string name="content_translation_external">Translate the full track · %1$s</string>
+    <string name="content_translation_pgs">Recognize PGS subtitles</string>
+    <string name="content_translation_exists">Translated track already added</string>
+    <string name="content_translation_export">Export translated subtitles</string>
+    <string name="content_translation_export_downloads">Saved to Downloads</string>
+    <string name="content_translation_secondary_live">Translate secondary subtitles as they play</string>
+    <string name="content_translation_secondary_embedded">Translate the full secondary embedded track</string>
+    <string name="content_translation_secondary_pgs">Recognize secondary PGS subtitles</string>
+    <string name="content_translation_dvb">Recognize DVB subtitles</string>
+    <string name="content_translation_secondary_dvb">Recognize secondary DVB subtitles</string>
+    <string name="content_translation_ocr_model">Subtitle script</string>
+    <string name="content_translation_ocr_latin">Latin script</string>
+    <string name="content_translation_ocr_chinese">Chinese</string>
+    <string name="content_translation_ocr_japanese">Japanese</string>
+    <string name="content_translation_ocr_korean">Korean</string>
+    <string name="content_translation_ocr_progress">Recognizing subtitles %1$d</string>
 
 </resources>

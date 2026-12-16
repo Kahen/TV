@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.player.mpv;
 
+import android.net.Uri;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
@@ -12,25 +14,32 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.audio.BufferedPlaybackPcmCapture;
+import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.text.SubtitleContent;
 import androidx.media3.common.text.SubtitleOffsets;
 import androidx.media3.common.text.SubtitleSelectionState;
+import androidx.media3.common.util.Consumer;
+import androidx.media3.exoplayer.text.SubtitleTrackInfo;
 import androidx.media3.mpvplayer.MpvDecoderMode;
+import androidx.media3.mpvplayer.MpvEdl;
 import androidx.media3.mpvplayer.MpvPlayer;
 import androidx.media3.mpvplayer.MpvPlayer.VideoOutputOption;
 import androidx.media3.mpvplayer.MpvPlayerConfig;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.bean.Sub;
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.player.audio.AudioSubtitleTranslation;
+import com.fongmi.android.tv.player.audio.RealtimeAudioTranslation;
 import com.fongmi.android.tv.player.effect.PlayerEffect;
 import com.fongmi.android.tv.player.engine.PlayerEngine;
 import com.fongmi.android.tv.player.exo.ExoMediaSourceFactory;
-import com.fongmi.android.tv.player.media.ConcatenatingUrl;
 import com.fongmi.android.tv.player.media.MediaItemFactory;
 import com.fongmi.android.tv.player.media.PlaySpec;
 import com.fongmi.android.tv.server.LogSession;
 import com.fongmi.android.tv.setting.OutputSetting;
 import com.fongmi.android.tv.setting.SubtitleSetting;
+import com.fongmi.android.tv.utils.UrlUtil;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -39,12 +48,17 @@ import org.json.JSONException;
 
 import java.util.List;
 
+import okhttp3.WebSocket;
+
 public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     private final MpvErrorMessageProvider provider;
     private final MpvPlayerEffect effect;
     private final MpvScriptSession scripts;
     private final MpvPlayer player;
+    private final AudioSubtitleTranslation audioTranslation;
+    private final String proxyUrl;
+    private final int preloadSeconds;
     private boolean audioPassThrough;
     private @DolbyVisionOutputPolicy.Mode int dolbyVisionOutputPolicy;
     private boolean gpuNext;
@@ -56,15 +70,22 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     @Nullable private Runnable audioOutputListener;
 
     public MpvPlayerEngine(Player.Listener listener) {
+        this(listener, RealtimeAudioTranslation::openSocket);
+    }
+
+    MpvPlayerEngine(Player.Listener listener, WebSocket.Factory translationSocket) {
         List<MpvScripts.Item> scriptItems = MpvUtil.readScripts();
         this.gpuNext = OutputSetting.isMpvGpuNext();
         this.vulkan = OutputSetting.isMpvVulkan();
         this.audioPassThrough = OutputSetting.isAudioPassThrough();
         this.dolbyVisionOutputPolicy = OutputSetting.getDolbyVisionOutputPolicy();
-        MpvUtil.VideoOptions videoOptions = MpvUtil.getVideoOptions();
-        MpvPlayerConfig config = MpvUtil.buildConfig(videoOptions);
-        this.configuredMotionFps = videoOptions.motionFps();
+        this.proxyUrl = UrlUtil.getProxyPrefix();
+        this.preloadSeconds = MpvUtil.getPreloadSeconds();
+        MpvPlayerConfig config = MpvUtil.buildConfig(gpuNext, vulkan, preloadSeconds, proxyUrl);
+        this.configuredMotionFps = config.getMotionInterpolationFps();
         this.player = MpvUtil.buildPlayer(listener, config);
+        this.player.setMediaUriResolver(UrlUtil::resolveProxy);
+        this.audioTranslation = new AudioSubtitleTranslation(player, new BufferedPlaybackPcmCapture(player.getPlaybackPcmCapture()), translationSocket, this::getAudioTranslationOutputError);
         this.player.addMotionInterpolationListener(motionListener);
         this.scripts = new MpvScriptSession(player, scriptItems);
         this.provider = new MpvErrorMessageProvider();
@@ -90,7 +111,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     private void updateMotionFps() {
-        if (!player.isMotionInterpolationSupported() || player.isMotionInterpolationUpdatePending()) return;
+        if (player.isMotionInterpolationUpdatePending()) return;
         int fps = player.getMotionInterpolationFps();
         if (fps == OutputSetting.getMotionFps()) configuredMotionFps = fps;
     }
@@ -98,9 +119,11 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     @Override
     public boolean needsRebuild() {
         boolean outputChanged = audioPassThrough != OutputSetting.isAudioPassThrough() || dolbyVisionOutputPolicy != OutputSetting.getDolbyVisionOutputPolicy();
+        if (preloadSeconds != MpvUtil.getPreloadSeconds() || !proxyUrl.equals(UrlUtil.getProxyPrefix())) return true;
         return outputChanged || configuredMotionFps != MpvUtil.getMotionFps() || gpuNext != OutputSetting.isMpvGpuNext() || vulkan != OutputSetting.isMpvVulkan();
     }
 
+    @Override
     public ListenableFuture<Boolean> setDolbyVisionOutputPolicy(@DolbyVisionOutputPolicy.Mode int policy) {
         return Futures.transform(player.setDolbyVisionOutputPolicy(policy), reloaded -> {
             dolbyVisionOutputPolicy = policy;
@@ -108,6 +131,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         }, MoreExecutors.directExecutor());
     }
 
+    @Override
     public ListenableFuture<Void> setAudioPassThrough(boolean enabled) {
         return Futures.transform(player.setAudioPassthroughEnabled(enabled), result -> {
             audioPassThrough = enabled;
@@ -160,7 +184,23 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     private void onAudioOutputChanged() {
         effect.applyAudioEffect();
+        audioTranslation.onOutputChanged();
         if (audioOutputListener != null) audioOutputListener.run();
+    }
+
+    @Override
+    public AudioSubtitleTranslation getAudioSubtitleTranslation() {
+        return audioTranslation;
+    }
+
+    @Override
+    public int getAudioSubtitleTranslationError() {
+        int error = getAudioTranslationOutputError();
+        return error == AudioSubtitleTranslation.OUTPUT_PENDING ? R.string.audio_translation_pcm : error;
+    }
+
+    private int getAudioTranslationOutputError() {
+        return AudioSubtitleTranslation.getOutputError(player.getPlaybackPcmCapture().getStatus());
     }
 
     @Override
@@ -170,6 +210,7 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
 
     @Override
     public void release() {
+        audioTranslation.stop();
         LogSession.get().removeListener(logListener);
         App.removeCallbacks(updateLog);
         scripts.release();
@@ -182,6 +223,11 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     @Override
     public void applySubtitleStyle() {
         MpvUtil.applySubtitleStyle(player);
+    }
+
+    @Override
+    public void setSubtitleOutputVisibility(boolean primaryVisible, boolean secondaryVisible) {
+        player.setSubtitleOutputVisibility(primaryVisible, secondaryVisible);
     }
 
     public boolean runScript(MpvScripts.Item item) {
@@ -246,16 +292,21 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
     }
 
     @Override
+    @Nullable
+    public TrackSelectionOverride setPrimarySubtitleSelection(TrackSelectionOverride selection) {
+        return player.setPrimaryTextTrackSelectionOverride(selection);
+    }
+
+    @Override
     public void setSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
         int mode = SubtitleSetting.getSecondaryMode();
-        applySecondarySubtitleMode(mode);
-        if (mode != SubtitleSetting.SECONDARY_MODE_DEFAULT) player.setSecondaryTextTrackSelectionOverride(selection);
+        if (mode == SubtitleSetting.SECONDARY_MODE_DEFAULT) player.resetSecondaryTextTrackSelection();
+        else player.setSecondaryTextTrackSelection(mode == SubtitleSetting.SECONDARY_MODE_AUTO, selection);
     }
 
     @Override
     public void restoreSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
-        player.setSecondaryTextTrackAutoSelectionEnabled(false);
-        player.setSecondaryTextTrackSelectionOverride(selection);
+        player.setSecondaryTextTrackSelection(false, selection);
     }
 
     @Override
@@ -263,29 +314,72 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         applySecondarySubtitleMode(SubtitleSetting.getSecondaryMode());
     }
 
+    @Nullable
     @Override
-    public boolean addSubtitle(Sub sub) {
-        if (sub == null || sub.isEmpty() || player.getCurrentMediaItem() == null) return false;
-        if (player.getPlaybackState() == Player.STATE_IDLE || player.getPlaybackState() == Player.STATE_ENDED) return false;
-        return player.addSubtitle(MediaItemFactory.buildSubConfig(sub));
+    public SubtitleTrackInfo getSubtitleTrackInfo(TrackSelectionOverride selection) {
+        return player.getSubtitleTrackInfo(selection);
+    }
+
+    @Override
+    public SubtitleTrackInfo.LiveOutput getSubtitleLiveOutput(TrackSelectionOverride selection) {
+        return player.getSubtitleLiveOutput(selection);
+    }
+
+    @Override
+    public Runnable observeSubtitleText(TrackSelectionOverride selection, Consumer<String> listener) {
+        return player.observeSubtitleText(selection, listener);
+    }
+
+    @Override
+    public long getCurrentSubtitleEndTimeUs(TrackSelectionOverride selection, String text) {
+        return player.getCurrentSubtitleEndTimeUs(selection, text);
+    }
+
+    @Override
+    public Runnable observeBitmapSubtitleOutput(TrackSelectionOverride selection, Consumer<CueGroup> listener) {
+        return player.observeBitmapSubtitleOutput(selection, listener);
+    }
+
+    @Nullable
+    @Override
+    public Uri getExternalSubtitleUri(TrackSelectionOverride selection) {
+        return player.getExternalSubtitleUri(selection);
+    }
+
+    @Override
+    public void setEnding(long endingMs) {
+        player.setEndTrimDurationMs(endingMs);
+    }
+
+    @Override
+    public boolean isEndingManaged() {
+        return player.isEndTrimManaged();
+    }
+
+    @Override
+    public long getOriginalDurationMs() {
+        return player.getUntrimmedDurationMs();
     }
 
     @Override
     public List<DecoderMode> getSupportedDecoderModes(@C.TrackType int trackType) {
-        return trackType == C.TRACK_TYPE_VIDEO ? List.of(DecoderMode.AUTO, DecoderMode.HARDWARE, DecoderMode.FFMPEG) : List.of();
+        return MpvDecoderMode.getSupportedModes(trackType);
     }
 
     @Override
     @Nullable
     public DecoderMode getDecoderMode(@C.TrackType int trackType) {
-        if (trackType != C.TRACK_TYPE_VIDEO) return null;
-        return player.getVideoDecoderMode().toCommonDecoderMode();
+        return player.getDecoderMode(trackType);
     }
 
     @Override
     public void setDecoderMode(@C.TrackType int trackType, DecoderMode mode) {
-        if (!getSupportedDecoderModes(trackType).contains(mode)) return;
-        player.setVideoDecoderMode(MpvDecoderMode.fromCommonDecoderMode(mode));
+        player.setDecoderMode(trackType, mode);
+    }
+
+    @Override
+    public boolean canRetryAfterDecoderChange(@Nullable PlaybackException error, @C.TrackType int trackType, DecoderMode mode) {
+        return player.canRetryWithDecoderMode(error, trackType, mode);
     }
 
     @Override
@@ -293,15 +387,21 @@ public class MpvPlayerEngine implements PlayerEngine, Player.Listener {
         effect.applyVideoEffect();
     }
 
+    public static boolean supportsDrm(PlaySpec spec) {
+        return MpvPlayer.supportsDrm(createMediaItem(spec));
+    }
+
+    private static MediaItem createMediaItem(PlaySpec spec) {
+        return MpvEdl.createMediaItem(MediaItemFactory.from(spec));
+    }
+
     @Override
     public boolean setMediaItem(PlaySpec spec, long startPositionMs) {
         effect.applyVideoEffect();
         effect.clearAudioEffect();
         player.setDiscDataSourceFactory(ExoMediaSourceFactory.createDataSourceFactory(spec.getHeaders(), spec.getAuth()));
-        MediaItem item = MediaItemFactory.from(spec);
-        String url = item.localConfiguration.uri.toString();
-        if (ConcatenatingUrl.matches(url)) item = item.buildUpon().setUri(ConcatenatingUrl.toEdl(url)).build();
-        player.setMediaItem(item, startPositionMs);
+        player.setMediaItem(createMediaItem(spec), startPositionMs);
+        setEnding(spec.getEnding());
         return true;
     }
 

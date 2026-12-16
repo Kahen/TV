@@ -3,30 +3,24 @@ package com.fongmi.android.tv.player.mpv;
 import androidx.media3.common.Format;
 import androidx.media3.common.audio.AudioEffectParameters;
 import androidx.media3.mpvplayer.MpvPlayer;
-import androidx.media3.mpvplayer.audio.MpvAudioFilter;
+import androidx.media3.mpvplayer.video.MpvVideoEqualizer;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.player.effect.PlayerEffect;
 import com.fongmi.android.tv.player.effect.audio.AudioEffectBands;
 import com.fongmi.android.tv.player.effect.audio.AudioEffectConfig;
-import com.fongmi.android.tv.player.effect.audio.MpvAudioEffectFilter;
-import com.fongmi.android.tv.player.effect.video.MpvVideoEffectController;
 import com.fongmi.android.tv.player.effect.video.VideoEffectProfile;
 import com.fongmi.android.tv.setting.VideoSetting;
 
 public final class MpvPlayerEffect implements PlayerEffect {
 
-    private final MpvVideoEffectController videoEffectController;
     private final MpvPlayer player;
 
     private boolean previewVideoEffect;
     private boolean previewAudioEffect;
-    private boolean audioEffectFailed;
 
     public MpvPlayerEffect(MpvPlayer player) {
-        this.videoEffectController = new MpvVideoEffectController();
         this.player = player;
-        player.setAudioFilterListener(this::onAudioFilterApplied);
     }
 
     @Override
@@ -50,8 +44,12 @@ public final class MpvPlayerEffect implements PlayerEffect {
 
     @Override
     public void applyVideoEffect() {
-        if (supportsVideoEffect() && (previewVideoEffect || VideoSetting.isEnabled())) videoEffectController.apply(player, getVideoProfile());
-        else videoEffectController.clear(player);
+        if (supportsVideoEffect() && (previewVideoEffect || VideoSetting.isEnabled())) {
+            VideoEffectProfile profile = getVideoProfile();
+            player.setVideoEqualizer(MpvVideoEqualizer.fromSdrAdjustments(profile.getBrightness(), profile.getContrast(), profile.getSaturation(), profile.getGamma(), profile.getHue(), profile.getSharpness()));
+        } else {
+            player.setVideoEqualizer(MpvVideoEqualizer.DEFAULT);
+        }
     }
 
     @Override
@@ -63,7 +61,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
 
     @Override
     public boolean supportsAudioEffect() {
-        return player.getAudioEffectsSupport() == MpvPlayer.AUDIO_EFFECTS_SUPPORTED && !audioEffectFailed;
+        return player.getAudioEffectsSupport() == MpvPlayer.AUDIO_EFFECTS_SUPPORTED && !player.hasAudioEffectError();
     }
 
     @Override
@@ -75,7 +73,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     public int getAudioEffectError() {
         return switch (player.getAudioEffectsSupport()) {
             case MpvPlayer.AUDIO_EFFECTS_UNAVAILABLE -> 0;
-            case MpvPlayer.AUDIO_EFFECTS_SUPPORTED -> audioEffectFailed ? R.string.error_audio_effect_apply : 0;
+            case MpvPlayer.AUDIO_EFFECTS_SUPPORTED -> player.hasAudioEffectError() ? R.string.error_audio_effect_apply : 0;
             case MpvPlayer.AUDIO_EFFECTS_UNSUPPORTED_PASSTHROUGH -> R.string.error_audio_effect_passthrough;
             default -> R.string.error_audio_effect_unsupported;
         };
@@ -89,7 +87,7 @@ public final class MpvPlayerEffect implements PlayerEffect {
     }
 
     public void clearAudioEffect() {
-        if (!player.setAudioFilter(MpvAudioFilter.EMPTY)) audioEffectFailed = true;
+        player.setAudioEffectParameters(AudioEffectParameters.DEFAULT);
     }
 
     @Override
@@ -110,10 +108,6 @@ public final class MpvPlayerEffect implements PlayerEffect {
     private void applyAudioConfig(int channelCount) {
         if (channelCount == Format.NO_VALUE) return;
         AudioEffectParameters config = getAudioConfig(channelCount);
-        if (!player.setAudioFilter(MpvAudioEffectFilter.create(config, channelCount))) audioEffectFailed = true;
-    }
-
-    private void onAudioFilterApplied(boolean success) {
-        audioEffectFailed = !success;
+        player.setAudioEffectParameters(config);
     }
 }

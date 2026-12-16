@@ -115,9 +115,10 @@ final class MotionSettingPanel {
         int fps = getTargetFps();
         int index = getOptionIndex(fps);
         checkOption(index);
-        for (Chip option : options) {
-            option.setEnabled(supported);
-            option.setClickable(supported);
+        for (int i = 0; i < options.length; i++) {
+            boolean enabled = mpv.canSetMotionInterpolationFps(OutputSetting.getMotionFps(i));
+            options[i].setEnabled(enabled);
+            options[i].setClickable(enabled);
         }
         updateStatus(getStatus(supported, fps, index));
     }
@@ -129,12 +130,11 @@ final class MotionSettingPanel {
         int index = getOptionIndex(fps);
         checkOption(index);
         for (int i = 0; i < options.length; i++) {
-            boolean enabled = canSetExoTarget(OutputSetting.getMotionFps(i), support);
+            boolean enabled = exo.canSetTargetFps(OutputSetting.getMotionFps(i));
             if (support != FormatSupport.UNKNOWN) options[i].setEnabled(enabled);
             options[i].setClickable(enabled);
         }
-        if (output == OutputState.SWITCHING || support == FormatSupport.UNKNOWN) updateStatus("");
-        else if (support == FormatSupport.UNSUPPORTED || output == OutputState.INACTIVE) updateStatus(ResUtil.getString(R.string.player_motion_unavailable));
+        if (support != FormatSupport.SUPPORTED || output == OutputState.SWITCHING || output == OutputState.INACTIVE) updateStatus("");
         else updateStatus(index < 0 ? formatRate(fps) : "");
     }
 
@@ -156,11 +156,7 @@ final class MotionSettingPanel {
 
     private boolean canChangeMotion(int fps) {
         if (released || isUpdatePending()) return false;
-        return mpv != null ? mpv.canSetMotionInterpolationFps() : exo != null && canSetExoTarget(fps, exo.getFormatSupport());
-    }
-
-    private boolean canSetExoTarget(int fps, FormatSupport support) {
-        return support == FormatSupport.SUPPORTED || (fps == 0 && exo.getTargetFps() > 0 && exo.isSupported());
+        return mpv != null ? mpv.canSetMotionInterpolationFps(fps) : exo != null && exo.canSetTargetFps(fps);
     }
 
     private boolean isUpdatePending() {
@@ -176,7 +172,7 @@ final class MotionSettingPanel {
     }
 
     private String getStatus(boolean supported, int fps, int index) {
-        if (!supported) return ResUtil.getString(R.string.player_motion_unavailable);
+        if (!supported) return "";
         if (fps > 0) {
             float effectiveFps = mpv.getMotionInterpolationEffectiveTargetFps();
             if (effectiveFps > 0 && effectiveFps < fps - 0.001f) return ResUtil.getString(R.string.player_motion_capped, effectiveFps);

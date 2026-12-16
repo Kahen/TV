@@ -1,11 +1,13 @@
 package com.fongmi.android.tv.player.exo;
 
 import androidx.media3.common.C;
-import androidx.media3.common.MediaChapter;
+import androidx.media3.common.ChapterNavigation;
 import androidx.media3.common.Player;
+import androidx.media3.common.SeekPosition;
 import androidx.media3.common.VideoTransform;
 import androidx.media3.common.text.SubtitleOffsets;
 import androidx.media3.common.util.TrackSelectionUtil;
+import androidx.media3.common.util.Util;
 import androidx.media3.ui.PlayerView;
 
 import com.fongmi.android.tv.player.PlayerManager;
@@ -52,8 +54,8 @@ public final class ExoCommand {
                 playerView.setVideoAspectRatioOverride(aspectRatio);
             }
             case "seek" -> {
-                if (!player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) || !player.isCurrentMediaItemSeekable()) return Result.UNAVAILABLE;
-                long targetMs = seekPosition(parsed, player.getCurrentPosition(), player.getDuration());
+                if (!canSeek(manager, player)) return Result.UNAVAILABLE;
+                long targetMs = seekPosition(parsed, manager.getPosition(), manager.getSeekDuration());
                 if (targetMs == C.TIME_UNSET) return Result.UNAVAILABLE;
                 manager.seekTo(targetMs);
             }
@@ -70,7 +72,7 @@ public final class ExoCommand {
                 manager.setRepeatOne(repeat);
             }
             case "chapter" -> {
-                return executeChapter(manager, player, parsed);
+                return executeChapter(player, parsed);
             }
             case "aid", "audio" -> {
                 return executeAudioTrack(player, parsed);
@@ -97,6 +99,10 @@ public final class ExoCommand {
         return Result.APPLIED;
     }
 
+    private static boolean canSeek(PlayerManager manager, Player player) {
+        return !player.isPlayingAd() && (manager.getTimeshift().isActive() || player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM) && player.isCurrentMediaItemSeekable());
+    }
+
     private static Result executeAudioTrack(Player player, Parsed parsed) {
         boolean applied;
         if (parsed.mode.equals("cycle")) {
@@ -113,27 +119,10 @@ public final class ExoCommand {
         return applied ? Result.APPLIED : Result.UNAVAILABLE;
     }
 
-    private static Result executeChapter(PlayerManager manager, Player player, Parsed parsed) {
-        List<MediaChapter> chapters = manager.getCurrentMediaChapters();
-        if (chapters.isEmpty()) return Result.UNAVAILABLE;
-        int targetIndex;
-        MediaChapter current = null;
-        for (MediaChapter chapter : chapters) if (chapter.selected) current = chapter;
-        if (!parsed.mode.equals("add")) targetIndex = (int) propertyValue(parsed, current == null ? -1 : current.index);
-        else {
-            if (current == null) {
-                if (parsed.number < 0) return Result.UNAVAILABLE;
-                targetIndex = chapters.get(0).index;
-            } else {
-                targetIndex = current.index + (int) parsed.number;
-                if (parsed.number < 0 && current.timeUs != C.TIME_UNSET && player.getCurrentPosition() - current.timeUs / 1000 > CHAPTER_RESTART_THRESHOLD_MS) targetIndex = current.index;
-            }
-        }
-        MediaChapter target = null;
-        for (MediaChapter chapter : chapters) if (chapter.index == targetIndex) target = chapter;
-        if (target == null) return Result.UNAVAILABLE;
-        if (!manager.selectChapter(target)) return Result.UNAVAILABLE;
-        return Result.APPLIED;
+    private static Result executeChapter(Player player, Parsed parsed) {
+        boolean applied = parsed.mode.equals("add") ? ChapterNavigation.step(player, parsed.number > 0, CHAPTER_RESTART_THRESHOLD_MS)
+                : ChapterNavigation.selectIndex(player, (int) propertyValue(parsed, ChapterNavigation.getSelectedIndex(player)));
+        return applied ? Result.APPLIED : Result.UNAVAILABLE;
     }
 
     private static Result executeOffset(PlayerManager manager, Player player, Parsed parsed) {
@@ -145,9 +134,10 @@ public final class ExoCommand {
         if (parsed.mode.equals("add") || parsed.values != null) currentOffsetMs = subtitle ? subtitles.primaryMs : manager.getAudioOffsetMs();
         double offset = parsed.values == null ? currentOffsetMs + parsed.number * 1000
                 : propertyValue(parsed, currentOffsetMs / 1000.0) * 1000;
-        if (!isMillis(offset)) return Result.UNAVAILABLE;
-        if (subtitle) manager.setSubtitleOffsets(new SubtitleOffsets(Math.round(offset), subtitles.secondaryMs));
-        else manager.setAudioOffsetMs(Math.round(offset));
+        if (!isPlaybackOffset(offset)) return Result.UNAVAILABLE;
+        long offsetMs = Math.round(offset);
+        if (subtitle) manager.setSubtitleOffsets(new SubtitleOffsets(offsetMs, subtitles.secondaryMs));
+        else manager.setAudioOffsetMs(offsetMs);
         return Result.APPLIED;
     }
 
@@ -157,21 +147,18 @@ public final class ExoCommand {
     }
 
     private static long seekPosition(Parsed parsed, long currentPositionMs, long durationMs) {
-        if (currentPositionMs == C.TIME_UNSET) return C.TIME_UNSET;
-        if (durationMs == C.TIME_UNSET && (parsed.mode.contains("percent") || parsed.mode.equals("absolute") && parsed.number < 0)) return C.TIME_UNSET;
-        double target = switch (parsed.mode) {
-            case "absolute" -> parsed.number < 0 ? durationMs + parsed.number * 1000 : parsed.number * 1000;
-            case "absolute-percent" -> durationMs * parsed.number / 100;
-            case "relative-percent" -> currentPositionMs + durationMs * parsed.number / 100;
-            default -> currentPositionMs + parsed.number * 1000;
+        SeekPosition.Mode mode = switch (parsed.mode) {
+            case "absolute" -> SeekPosition.Mode.ABSOLUTE;
+            case "absolute-percent" -> SeekPosition.Mode.ABSOLUTE_PERCENT;
+            case "relative-percent" -> SeekPosition.Mode.RELATIVE_PERCENT;
+            default -> SeekPosition.Mode.RELATIVE;
         };
-        if (!isMillis(target)) return C.TIME_UNSET;
-        long result = Math.max(0, Math.round(target));
-        return durationMs == C.TIME_UNSET ? result : Math.min(durationMs, result);
+        double value = mode == SeekPosition.Mode.ABSOLUTE || mode == SeekPosition.Mode.RELATIVE ? parsed.number * 1000 : parsed.number;
+        return SeekPosition.resolveMs(currentPositionMs, durationMs, mode, value);
     }
 
-    private static boolean isMillis(double milliseconds) {
-        return Double.isFinite(milliseconds) && milliseconds > Long.MIN_VALUE && milliseconds < Long.MAX_VALUE;
+    private static boolean isPlaybackOffset(double milliseconds) {
+        return Double.isFinite(milliseconds) && Util.isValidPlaybackOffsetMs(Math.round(milliseconds));
     }
 
     static float videoScale(String commandText, float current) {
@@ -282,7 +269,7 @@ public final class ExoCommand {
         if (isVideoScale(property) && ((float) value <= 0 || value > VideoTransform.MAX_SCALE)) return null;
         if (property.equals("speed") && ((float) value < SpeedSetting.MIN || (float) value > SpeedSetting.MAX)) return null;
         if (property.equals("volume") && (value < 0 || value > 100)) return null;
-        if ((property.equals("sub-delay") || property.equals("audio-delay")) && !isMillis(value * 1000)) return null;
+        if ((property.equals("sub-delay") || property.equals("audio-delay")) && !isPlaybackOffset(value * 1000)) return null;
         return parsed;
     }
 

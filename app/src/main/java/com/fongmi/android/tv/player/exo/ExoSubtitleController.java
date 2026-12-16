@@ -37,25 +37,32 @@ final class ExoSubtitleController {
 
     void applySubtitleStyle() {
         libassPlaybackSession.setBottomPositionFraction(SubtitleSetting.getPosition() / 100.0f);
-        libassPlaybackSession.setSecondaryBottomPositionFraction(getSecondaryBottomPositionFraction());
+        libassPlaybackSession.setSecondaryBottomPositionFraction(SubtitleSetting.getBottomPosition(true));
         libassPlaybackSession.setFontScale(SubtitleSetting.getAppliedScale(), true);
         ExternalFont.Item font = SubtitleSetting.getFont();
         playerViewController.setStyleOverride(SubtitleSetting.isStyleForced() ? SubtitleSetting.getStyle(font) : null, font == null ? null : font.familyName(), font == null ? null : font.subtitleFontFile());
         playerViewController.setSecondarySubtitleViewConfigurator(this::applySecondarySubtitleStyle);
     }
 
+    void setSubtitleOutputVisibility(boolean primaryVisible, boolean secondaryVisible) {
+        playerViewController.setSubtitleOutputVisibility(primaryVisible, secondaryVisible);
+    }
+
     SubtitleSelectionState getSubtitleSelectionState() {
         return libassSubtitleController.getSubtitleSelectionState();
     }
 
+    @Nullable
+    TrackSelectionOverride setPrimarySubtitleSelection(TrackSelectionOverride selection) {
+        return libassSubtitleController.setPrimaryTextTrackSelectionOverride(selection);
+    }
+
     void setSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
-        applySecondarySubtitleMode();
-        libassSubtitleController.setSecondaryTextTrackSelectionOverride(selection);
+        libassSubtitleController.setSecondaryTextTrackSelection(isAutoSelectingSecondarySubtitle(), selection);
     }
 
     void restoreSecondarySubtitleSelection(@Nullable TrackSelectionOverride selection) {
-        libassSubtitleController.setSecondaryTextTrackAutoSelectionEnabled(false);
-        libassSubtitleController.setSecondaryTextTrackSelectionOverride(selection);
+        libassSubtitleController.setSecondaryTextTrackSelection(false, selection);
     }
 
     void prepareForNewMedia() {
@@ -63,15 +70,15 @@ final class ExoSubtitleController {
     }
 
     private void applySecondarySubtitleMode() {
-        libassSubtitleController.setSecondaryTextTrackAutoSelectionEnabled(SubtitleSetting.getSecondaryMode() == SubtitleSetting.SECONDARY_MODE_AUTO);
+        libassSubtitleController.setSecondaryTextTrackAutoSelectionEnabled(isAutoSelectingSecondarySubtitle());
+    }
+
+    private boolean isAutoSelectingSecondarySubtitle() {
+        return SubtitleSetting.getSecondaryMode() == SubtitleSetting.SECONDARY_MODE_AUTO;
     }
 
     private void applySecondarySubtitleStyle(SubtitleView subtitleView) {
         SubtitleSetting.applyStyle(subtitleView);
-        subtitleView.setBottomPosition(getSecondaryBottomPositionFraction());
-    }
-
-    private static float getSecondaryBottomPositionFraction() {
-        return (100.0f - SubtitleSetting.getSecondaryPosition()) / 100.0f;
+        subtitleView.setBottomPosition(SubtitleSetting.getBottomPosition(true));
     }
 }

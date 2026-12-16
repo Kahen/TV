@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.fongmi.gradle.AbiApkPackaging
+import com.fongmi.gradle.GenerateObfuscationDictionaryTask
 
 plugins {
     alias libs.plugins.android.application
@@ -19,8 +20,8 @@ android {
         applicationId "com.fongmi.android.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 590
-        versionName "5.9.0"
+        versionCode 593
+        versionName "5.9.3"
         manifestPlaceholders.runtimeCatalog = providers.gradleProperty('tvRuntimeCatalog').getOrElse('https://github.com/FongMi/Release/releases/download/module/catalog.json')
         javaCompileOptions {
             annotationProcessorOptions {
@@ -32,12 +33,8 @@ android {
     flavorDimensions = ["device"]
 
     productFlavors {
-        leanback {
-            dimension "device"
-        }
-        mobile {
-            dimension "device"
-        }
+        create('leanback')
+        create('mobile')
     }
 
     splits {
@@ -96,12 +93,21 @@ android {
     }
 }
 
+androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
+    def dictionary = tasks.register("generate${variant.name.capitalize()}ObfuscationDictionary", GenerateObfuscationDictionaryTask) { task ->
+        task.versionCode.set(variant.outputs.first().versionCode)
+        task.outputDirectory.set(layout.buildDirectory.dir("generated/obfuscation/${variant.name}"))
+    }
+    variant.proguardFiles.add(dictionary.flatMap { it.outputDirectory.file('dictionary.pro') })
+}
+
 AbiApkPackaging.configure(project, SingleArtifact.APK.INSTANCE)
 
 dependencies {
     implementation fileTree(dir: "libs", include: ["*.aar"])
     implementation project(':catvod')
     implementation libs.appcompat
+    implementation libs.concurrent.futures
     implementation libs.lifecycle.service
     implementation libs.media
     implementation libs.palette
@@ -120,9 +126,10 @@ dependencies {
     implementation libs.lottie
     implementation libs.material
     implementation libs.materialdesigncolors
+    implementation libs.jsoup
     implementation libs.nanohttpd
-    implementation libs.newpipeextractor
     implementation libs.permissionx
+    implementation libs.protobuf.javalite
     implementation libs.simple.xml
     implementation libs.textdrawable
     leanbackImplementation libs.leanback

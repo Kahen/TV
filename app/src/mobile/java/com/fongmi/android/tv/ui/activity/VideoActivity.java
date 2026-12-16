@@ -627,18 +627,27 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public void stopPlaybackForRefresh() {
+        stopVideoPlayback(false);
+    }
+
+    @Override
+    public void stopPlaybackForEpisodeTransition() {
+        stopVideoPlayback(true);
+    }
+
+    private void stopVideoPlayback(boolean episodeTransition) {
+        mInput.cancelSeek();
         if (!isBindingOwner()) return;
-        stopWebPlayback();
-        service().stopPlayback(getNavigationCallback());
-        player().clear();
+        stopPlaybackForRefresh(episodeTransition);
         mClock.setCallback(null);
         checkControl();
     }
 
     @Override
-    public void resetPlaybackForError(String msg) {
+    public void resetPlaybackForError(String msg, boolean resetTracks) {
         mBinding.swipeLayout.setEnabled(true);
-        PlaybackReset.afterError(player(), () -> mClock.setCallback(null));
+        mClock.setCallback(null);
+        PlaybackReset.afterError(player(), resetTracks);
         showError(msg);
     }
 
@@ -685,6 +694,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public boolean preloadPlayback(Result result, long startPositionMs, MediaMetadata metadata, VodPlayRequest request) {
         return !isWebPlayback(result) && player().preload(PlaySpec.from(result, getHistoryKey(), metadata).setEnding(endingDurationMs()), startPositionMs, request);
+    }
+
+    @Override
+    public boolean updatePreloadedStartPosition(VodPlayRequest request, long positionMs) {
+        return isBindingOwner() && player().updatePreloadedStartPosition(request, positionMs);
     }
 
     @Override
@@ -1326,7 +1340,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (dispatchDiscMenuKey(event)) {
+        if (dispatchDiscMenuKey(event, true)) {
             hideControl();
             return true;
         }
@@ -1551,6 +1565,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
                 hideProgress();
                 checkControl();
                 player().reset();
+                mVod.bindNativeSkip();
                 mClock.setCallback(this);
                 break;
             case Player.STATE_ENDED:
@@ -1568,6 +1583,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     protected void onPreloadTransition(Object tag, long oldPositionMs, long oldDurationMs) {
+        mInput.cancelSeek();
         if (tag instanceof VodPlayRequest request) mVod.onPreloadTransition(request, oldPositionMs, oldDurationMs);
     }
 
@@ -1834,7 +1850,7 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     @Override
     public void onSeeking(long time) {
         mBinding.widget.statusIcon.setImageResource(time > 0 ? R.drawable.ic_widget_forward : R.drawable.ic_widget_rewind);
-        mBinding.widget.time.setText(player().getPositionTime(time));
+        setSeekPreviewTime(mBinding.widget.time, time);
         mBinding.widget.seek.setVisibility(View.VISIBLE);
         hideProgress();
     }
@@ -1960,10 +1976,8 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
     protected void onBackInvoked() {
         if (handleWebViewNavigation()) {
             return;
-        } else if (isVisible(mBinding.control.getRoot())) {
+        } else if (handleDiscMenuBack() || isVisible(mBinding.control.getRoot())) {
             hideControl();
-        } else if (handleDiscMenuBack()) {
-            return;
         } else if (isFullscreen() && !isLock()) {
             exitFullscreen();
         } else if (!isLock()) {
@@ -1975,10 +1989,11 @@ public class VideoActivity extends PlaybackActivity implements Clock.Callback, T
 
     @Override
     protected void onDestroy() {
+        if (mVod != null) mVod.releaseNativeSkip();
         mClock.release();
         saveHistory(true);
         Timer.get().reset();
-        if (isBindingOwner()) DanmakuApi.cancel();
+        if (isBindingOwner()) DanmakuApi.cancelAutomaticSearch();
         RefreshEvent.keep();
         App.removeCallbacks(mR1, mR2, mR3, mR4);
         super.onDestroy();

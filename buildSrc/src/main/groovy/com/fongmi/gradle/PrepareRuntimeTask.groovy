@@ -5,6 +5,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.file.RegularFileProperty
@@ -17,6 +18,8 @@ import java.security.MessageDigest
 import static com.fongmi.gradle.AbiApkPackaging.PYTHON_LIBRARIES
 
 abstract class PrepareRuntimeTask extends DefaultTask {
+
+    private static final String OCR_MODEL_PREFIX = 'assets/mlkit-google-ocr-models/'
 
     private final FileSystemOperations fileSystemOperations
 
@@ -39,9 +42,14 @@ abstract class PrepareRuntimeTask extends DefaultTask {
     @Input
     abstract Property<String> getVersionName()
 
+    @Optional
     @InputFile
     @PathSensitive(PathSensitivity.NONE)
     abstract RegularFileProperty getInputArchive()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getOcrArchives()
 
     @Optional
     @InputFile
@@ -57,6 +65,11 @@ abstract class PrepareRuntimeTask extends DefaultTask {
     @InputFile
     @PathSensitive(PathSensitivity.NONE)
     abstract RegularFileProperty getFfmpegAar()
+
+    @Optional
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getSileroAssets()
 
     @OutputDirectory
     abstract DirectoryProperty getOutputDirectory()
@@ -88,7 +101,7 @@ abstract class PrepareRuntimeTask extends DefaultTask {
     }
 
     private void preparePayload(File output, String module, String abi) {
-        if (!(module in ['python', 'nodejs', 'thunder'])) jniDirectory.get().asFile.mkdirs()
+        if (AbiApkPackaging.stagesRuntimeJni(module)) jniDirectory.get().asFile.mkdirs()
         assetsDirectory.get().asFile.mkdirs()
         def files = []
         def hostLibraries = module == 'mpv' ? MpvNativeLibraries.hostLibraries(inputArchive.get().asFile, ffmpegAar.get().asFile, abi) : null
@@ -97,9 +110,37 @@ abstract class PrepareRuntimeTask extends DefaultTask {
     }
 
     private void collectRuntimeFiles(File output, String module, String abi, List<Map> files) {
+        if (module == 'newpipe') return
         if (module == 'bdj') files.add(writeFile(output, AbiApkPackaging.RUNTIME_PROFILES.bdj.archive, inputArchive.get().asFile))
+        else if (module == 'ocr') readOcrPayloads(abi, files)
         else prepareArchive(output, module, abi, files)
         if (module == 'quickjs') readQuickJsHelpers(files)
+        if (module == 'silero') writeSileroAssets(output, files)
+    }
+
+    private void writeSileroAssets(File output, List<Map> files) {
+        for (String name : ['silero.onnx', 'LICENSE.txt']) files.add(writeFile(output, 'assets/speech/' + name, sileroAssets.file(name).get().asFile))
+    }
+
+    private void readOcrPayloads(String abi, List<Map> files) {
+        Map<String, Map> payloads = [:]
+        for (File archive : ocrArchives.files) readOcrArchive(archive, abi, payloads)
+        if (!payloads.keySet().any { it.startsWith(OCR_MODEL_PREFIX) }) throw new GradleException('Missing OCR models')
+        files.addAll(payloads.values())
+    }
+
+    private static void readOcrArchive(File archive, String abi, Map<String, Map> payloads) {
+        ZipFile.builder().setFile(archive).get().withCloseable { source ->
+            for (def entry : source.entries) if (!entry.directory) readOcrPayload(source, entry, abi, payloads)
+        }
+    }
+
+    private static void readOcrPayload(ZipFile source, ZipArchiveEntry entry, String abi, Map<String, Map> files) {
+        def path = entry.name.startsWith(OCR_MODEL_PREFIX) ? entry.name : runtimePath(entry.name, 'ocr', abi)
+        if (path == null) return
+        def payload = readPayload(source, entry, null, path)
+        def previous = files.putIfAbsent(path, payload)
+        if (previous != null && previous != payload) throw new GradleException("Conflicting OCR payload ${path}")
     }
 
     private void readQuickJsHelpers(List<Map> files) {
@@ -111,10 +152,10 @@ abstract class PrepareRuntimeTask extends DefaultTask {
     }
 
     private void prepareArchive(File output, String module, String abi, List<Map> files) {
+        def destination = AbiApkPackaging.stagesRuntimeJni(module) ? output : null
         ZipFile.builder().setFile(inputArchive.get().asFile).get().withCloseable { source ->
             if (module == 'python') PreparePythonAarTask.verifyPrepared(source, cxxAar.get().asFile, abi)
-            def entries = source.entries
-            while (entries.hasMoreElements()) PrepareRuntimeTask.collectArchiveEntry(source, entries.nextElement(), output, module, abi, files)
+            for (def entry : source.entries) PrepareRuntimeTask.collectArchiveEntry(source, entry, destination, module, abi, files)
         }
     }
 
@@ -122,7 +163,7 @@ abstract class PrepareRuntimeTask extends DefaultTask {
         if (entry.directory) return
         def name = runtimePath(entry.name, module, abi)
         if (name == null) return
-        files.add(readPayload(source, entry, module in ['python', 'nodejs', 'thunder'] ? null : output, name))
+        files.add(readPayload(source, entry, output, name))
     }
 
     private static String runtimePath(String name, String module, String abi) {
@@ -138,33 +179,47 @@ abstract class PrepareRuntimeTask extends DefaultTask {
         if (module == 'thunder') return AbiApkPackaging.THUNDER_LIBRARIES
         if (module == 'nodejs') return ['libnode.so', 'libnodebridge.so']
         if (module == 'mpv') return AbiApkPackaging.MPV_LIBRARIES
+        if (module == 'silero') return AbiApkPackaging.SILERO_LIBRARIES
         return [AbiApkPackaging.RUNTIME_PROFILES[module].library]
     }
 
-    protected void writeRuntimeMetadata(File output, String module, List<Map> files, String abi, Map hostLibraries = null) {
-        if (files.collect { it.path }.toSet().size() != files.size()) throw new GradleException('Duplicate runtime payload')
+    private void writeRuntimeMetadata(File output, String module, List<Map> files, String abi, Map hostLibraries) {
+        if (files.size() > 256) throw new GradleException("Too many runtime payloads for ${module}")
+        def paths = files.collect { it.path }.toSet()
+        if (paths.size() != files.size()) throw new GradleException('Duplicate runtime payload')
         def profile = AbiApkPackaging.RUNTIME_PROFILES[module]
-        def path = module == 'bdj' ? profile.archive : "lib/${abi}/${profile.library}".toString()
-        def entry = files.find { it.path == path }
-        if (!entry) throw new GradleException("Missing ${module} payload ${path}")
-        if (module != 'bdj') {
-            def names = nativeLibraries(module)
-            if (files.findAll { it.path.startsWith('lib/') }.collect { it.path }.toSet() != names.collect { "lib/${abi}/${it}".toString() }.toSet()) throw new GradleException("Invalid ${module} native libraries for ${abi}")
-        }
         def metadata = [module: module, packageName: profile.packageName,
                         versionCode: versionCode.get(), versionName: versionName.get(),
-                        compatibilityId: profile.compatibilityId, abi: abi,
-                        sha256: entry.sha256, size: entry.size]
+                        compatibilityId: profile.compatibilityId, abi: abi]
+        if (module != 'newpipe') addPrimaryPayload(metadata, profile, module, abi, files)
+        if (profile.library != null) {
+            def names = nativeLibraries(module)
+            if (paths.findAll { it.startsWith('lib/') } != names.collect { "lib/${abi}/${it}".toString() }.toSet()) throw new GradleException("Invalid ${module} native libraries for ${abi}")
+        }
+        verifyBridgeAssets(module, paths)
         if (profile.entryClass != null) {
             metadata.entryClass = profile.entryClass
             metadata.javaApi = 1
         }
-        metadata[module == 'bdj' ? 'archive' : 'library'] = path
         if (module == 'mpv') metadata.hostLibraries = hostLibraries
         metadata.files = files.sort { it.path }
         def bytes = JsonOutput.toJson(metadata).getBytes('UTF-8')
         if (bytes.length > 64 * 1024) throw new GradleException("Runtime metadata too large for ${module}")
         writeBytes(output, 'assets/runtime.json', bytes)
+    }
+
+    private static void addPrimaryPayload(Map metadata, Map profile, String module, String abi, List<Map> files) {
+        def path = module == 'bdj' ? profile.archive : "lib/${abi}/${profile.library}".toString()
+        def entry = files.find { it.path == path }
+        if (!entry) throw new GradleException("Missing ${module} payload ${path}")
+        metadata[module == 'bdj' ? 'archive' : 'library'] = path
+        metadata.sha256 = entry.sha256
+        metadata.size = entry.size
+    }
+
+    private static void verifyBridgeAssets(String module, Set<String> paths) {
+        if (module == 'nodejs' && !paths.contains('assets/nodejs/bootstrap.js')) throw new GradleException('Missing Node.js bootstrap at assets/nodejs/bootstrap.js')
+        if (module == 'quickjs') for (String path : ['assets/js/lib/net.js', 'assets/js/lib/spider.js']) if (!paths.contains(path)) throw new GradleException("Missing QuickJS asset ${path}")
     }
 
     private static Map readPayload(ZipFile source, ZipArchiveEntry entry, File output, String path) {

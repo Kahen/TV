@@ -53,6 +53,9 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         mBinding.background.setOnClickListener(this::onBackground);
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.preload.setOnClickListener(this::onPreloadSetting);
+        mBinding.danmaku.setOnClickListener(this::onDanmaku);
+        mBinding.subtitleServices.setOnClickListener(this::onSubtitleServices);
+        mBinding.translationService.setOnClickListener(this::onTranslationService);
         mBinding.ua.setOnClickListener(this::onUa);
     }
 
@@ -61,10 +64,11 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         if (PlayerSetting.isBackgroundPiP()) PlayerSetting.putBackground(1);
         mBinding.buffer.setVisibility(exo ? View.VISIBLE : View.GONE);
         mBinding.mpvConf.setVisibility(exo ? View.GONE : View.VISIBLE);
+        mBinding.engine.setNextFocusDownId(exo ? R.id.output : R.id.mpvConf);
         int nextFocusDownId = exo ? R.id.buffer : R.id.ua;
         mBinding.adblock.setNextFocusDownId(nextFocusDownId);
         mBinding.background.setNextFocusDownId(nextFocusDownId);
-        mBinding.ua.setNextFocusUpId(exo ? R.id.buffer : View.NO_ID);
+        mBinding.ua.setNextFocusUpId(exo ? R.id.buffer : R.id.adblock);
     }
 
     private void setEngine(View view) {
@@ -108,8 +112,20 @@ public class SettingPlayerActivity extends BaseActivity implements UaListener, B
         SettingPreloadActivity.start(this);
     }
 
+    private void onDanmaku(View view) {
+        SettingDanmakuActivity.start(this);
+    }
+
     private void onOutputSetting(View view) {
         SettingOutputActivity.start(this);
+    }
+
+    private void onSubtitleServices(View view) {
+        SubtitleServicesActivity.start(this);
+    }
+
+    private void onTranslationService(View view) {
+        TranslationServicesActivity.start(this);
     }
 
     private void onUa(View view) {

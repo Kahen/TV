@@ -13,7 +13,9 @@ import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.audio.AudioChannelMode;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.mpvplayer.MpvPlayer.AudioPassthroughChange;
 
+import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.DialogAudioSettingBinding;
 import com.fongmi.android.tv.databinding.ViewSettingSliderBinding;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.Executor;
 import java.util.function.IntConsumer;
 
 final class AudioSettingPanel implements Player.Listener {
@@ -133,12 +136,12 @@ final class AudioSettingPanel implements Player.Listener {
     }
 
     private void bindAudioPassThrough() {
-        PlayerManager.AudioPassThroughChange change = player.getAudioPassThroughChange(eventSource);
+        AudioPassthroughChange change = player.getAudioPassThroughChange(eventSource);
         binding.audioPassThrough.setOnCheckedChangeListener(null);
-        binding.audioPassThrough.setChecked(change == null ? OutputSetting.isAudioPassThrough() : change.enabled());
+        binding.audioPassThrough.setChecked(change == null ? OutputSetting.isAudioPassThrough() : change.enabled);
         binding.audioPassThrough.setOnCheckedChangeListener(this::onAudioPassThroughChanged);
         binding.audioPassThrough.setEnabled(change == null);
-        if (change != null) observeAudioPassThrough(change.result());
+        if (change != null) observeAudioPassThrough(change.result, App::post);
     }
 
     private boolean isAudioPassThroughChanging() {
@@ -149,15 +152,15 @@ final class AudioSettingPanel implements Player.Listener {
         button.setEnabled(false);
         ListenableFuture<Void> change = player.setAudioPassThrough(eventSource, enabled);
         previewOriginal(false);
-        observeAudioPassThrough(change);
+        observeAudioPassThrough(change, MoreExecutors.directExecutor());
     }
 
-    private void observeAudioPassThrough(ListenableFuture<Void> change) {
-        Futures.addCallback(change, Task.callback(result -> onAudioPassThroughFinished(null), this::onAudioPassThroughFinished), MoreExecutors.directExecutor());
+    private void observeAudioPassThrough(ListenableFuture<Void> change, Executor executor) {
+        Futures.addCallback(change, Task.callback(result -> onAudioPassThroughFinished(null), this::onAudioPassThroughFinished), executor);
     }
 
     private void onAudioPassThroughFinished(@Nullable Throwable error) {
-        if (released) return;
+        if (released || eventSource != player.getPlayer()) return;
         bindAudioPassThrough();
         updateAudioOutput();
         if (error != null && !(error instanceof CancellationException)) Notify.show(Notify.getError(R.string.player_audio_pass_through, error));

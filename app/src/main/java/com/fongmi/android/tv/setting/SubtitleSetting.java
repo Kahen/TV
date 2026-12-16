@@ -3,7 +3,6 @@ package com.fongmi.android.tv.setting;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.text.TextUtils;
 import android.view.accessibility.CaptioningManager;
 
 import androidx.annotation.Nullable;
@@ -11,7 +10,6 @@ import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.SubtitleView;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.player.subtitle.ExternalFont;
 import com.github.catvod.utils.Prefers;
 
@@ -68,19 +66,6 @@ public class SubtitleSetting {
     private static final CaptionStyleCompat DEFAULT_STYLE = createCaptionStyle(DEFAULT_TEXT_COLOR, DEFAULT_BACKGROUND_COLOR, DEFAULT_EDGE_TYPE, DEFAULT_EDGE_COLOR, DEFAULT_EDGE_WIDTH, DEFAULT_SHADOW);
     private static final int DEFAULT_SECONDARY_MODE = SECONDARY_MODE_DEFAULT;
     private static final float DEFAULT_SECONDARY_POSITION = 10.0f;
-
-    public static String getSearchToken() {
-        return Prefers.getString("subtitle_search_token", "");
-    }
-
-    public static String getEffectiveToken() {
-        String userToken = getSearchToken();
-        return TextUtils.isEmpty(userToken) ? VodConfig.get().getConfig().getAssrt() : userToken;
-    }
-
-    public static void putSearchToken(String token) {
-        Prefers.put("subtitle_search_token", token);
-    }
 
     public static int getStyleMode() {
         return Math.clamp(Prefers.getInt("subtitle_style", STYLE_ORIGINAL), STYLE_ORIGINAL, STYLE_CUSTOM);
@@ -232,6 +217,10 @@ public class SubtitleSetting {
         return Math.clamp(Prefers.getFloat("subtitle_secondary_position", DEFAULT_SECONDARY_POSITION), MIN_SECONDARY_POSITION, MAX_SECONDARY_POSITION);
     }
 
+    public static float getBottomPosition(boolean secondary) {
+        return (secondary ? 100.0f - getSecondaryPosition() : getPosition()) / 100.0f;
+    }
+
     public static void putSecondaryPosition(float value) {
         Prefers.put("subtitle_secondary_position", Math.clamp(value, MIN_SECONDARY_POSITION, MAX_SECONDARY_POSITION));
     }
@@ -309,7 +298,7 @@ public class SubtitleSetting {
         subtitleView.setBitmapSubtitleBrightness(getBitmapBrightness());
         subtitleView.setBottomPaddingFraction(DEFAULT_BOTTOM_PADDING);
         subtitleView.setTextSizeScale(getAppliedScale(), (float) DEFAULT_TEXT_SIZE_FRACTION);
-        subtitleView.setBottomPosition(getPosition() / 100.0f);
+        subtitleView.setBottomPosition(getBottomPosition(false));
     }
 
     public static void resetAdjust() {

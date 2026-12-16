@@ -7,7 +7,8 @@ import com.github.catvod.utils.Prefers;
 public class Setting {
 
     private static final int MIN_WALL = 0;
-    private static final int MAX_WALL = 4;
+    public static final int DEFAULT_WALL = 5;
+    private static final int MAX_WALL = DEFAULT_WALL;
     private static final int MIN_WALL_TYPE = 0;
     private static final int MAX_WALL_TYPE = 2;
     private static final int MIN_SITE_MODE = 0;
@@ -52,11 +53,17 @@ public class Setting {
     }
 
     public static int getWall() {
-        return Math.clamp(Prefers.getInt("wall", 1), MIN_WALL, MAX_WALL);
+        return Math.clamp(Prefers.getInt("wall", DEFAULT_WALL), MIN_WALL, MAX_WALL);
     }
 
     public static void putWall(int wall) {
         Prefers.put("wall", Math.clamp(wall, MIN_WALL, MAX_WALL));
+    }
+
+    public static void cycleBuiltInWall() {
+        int wall = getWall();
+        putWall(wall == MAX_WALL ? 1 : wall + 1);
+        putWallType(0);
     }
 
     public static int getWallType() {

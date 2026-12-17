@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_episode_reverse_action">反轉選集順序</string>
+    <string name="detail_episode_more_action">查看所有集數</string>
+</resources>

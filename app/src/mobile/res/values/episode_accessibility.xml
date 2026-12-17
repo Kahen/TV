@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_episode_reverse_action">Reverse episode order</string>
+    <string name="detail_episode_more_action">Show all episodes</string>
+</resources>

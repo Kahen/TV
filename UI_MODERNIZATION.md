@@ -69,8 +69,16 @@ as a substitute for matching build inputs.
 For CI, assemble the Leanback and mobile debug variants, then verify each
 of the four expected (flavor × ARM ABI) APKs using Android's APK signature
 verifier. This does not install an APK or replace playback verification.
-The workflow reports missing required AARs before trying the same full
-Gradle build; a successful static resource check is not a packaging pass.
+Run `python3 ci/check-player-inputs.py [directory]` against authorized
+local AARs before attempting assembly. It reads archive tables and a small
+sample of build markers only: required multipack entries for both ARM ABIs,
+selected classes in `classes.jar`, and `exo_duration` in `R.txt`. This is not
+proof of compatibility, licensing, exact Java signatures, ABI or linkage.
+After staged inputs and the SDK/signing setup, start with the upstream tasks
+`:app:verifyLeanbackDebugMpvNative` and `:app:verifyMobileDebugMpvNative` to
+check ABI and dynamic linkage before both assemblies. CI reports the
+preflight findings and still attempts the unchanged full build; a successful
+static resource check is not a packaging pass.
 
 Upstream Gradle's `exportLeanbackReleaseApks` and
 `exportMobileReleaseApks` tasks copy already-built APKs into the local

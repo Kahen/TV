@@ -59,15 +59,8 @@ jobs:
                 ;;
             esac
           done < "$work/paths"
-      - name: Report whether the required local player AARs are staged
-        run: |
-          for name in lib-mpvplayer-release.aar lib-decoder-ffmpeg-release.aar; do
-            if [[ -s "app/libs/$name" ]]; then
-              printf '%s present; Gradle will verify compatibility.\n' "$name"
-            else
-              echo "::warning file=app/libs::$name is absent or empty; the upstream native packaging checks require it."
-            fi
-          done
+      - name: Report local player input markers
+        run: python3 ci/check-player-inputs.py --report-only
       - name: Generate a disposable local signing key
         run: |
           test ! -e local.properties

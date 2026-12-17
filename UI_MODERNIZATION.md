@@ -37,3 +37,29 @@ never claim a candidate can overwrite an official APK signed by another key.
 Merge independently verified UI pull requests after review and checks. Owner
 acceptance is for the completed candidate, not a code merge gate. Do not
 publish APKs automatically. New features belong to separate work after this UI pass.
+
+## Full-player build inputs
+
+The current Android UI check compiles changed XML independently of the full
+APK build. The full build remains mandatory and currently stops at the
+missing `exo_duration` ID in Leanback data binding
+([CI evidence](https://github.com/Kahen/TV/actions/runs/49837007128)).
+Do not substitute a stub resource or switch to the feature-reduced build.
+
+The official `FongMi/media` snapshots
+[`2bc2078`](https://github.com/FongMi/media/tree/2bc207851df311340767e913931ca7b28cab1794)
+and [`3c2cbe8`](https://github.com/FongMi/media/tree/3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d)
+both contain `exo_duration`, but a source-tree comparison against TV 5.9.3
+found neither contains the current `BdjRuntime`, `MpvScriptClient`, or
+`FfmpegMotionInterpolationController` sources. The older snapshots are
+useful for tracing dependencies, not drop-in dependencies.
+
+The 5.9.3 Gradle configuration consumes local AAR inputs from `app/libs`.
+For both ARM ABIs the native packaging validation explicitly requires
+`lib-mpvplayer-release.aar` and `lib-decoder-ffmpeg-release.aar`. Supplying
+those filenames alone does not prove that their Java APIs, resources, or
+native ABI match. Before integrating any candidate inputs, verify provenance
+and licenses, pin their hashes, check the expected classes/resources and
+native libraries, and then run both flavor builds and playback checks.
+Do not commit unverified archives or copy libraries out of an official APK
+as a substitute for matching build inputs.

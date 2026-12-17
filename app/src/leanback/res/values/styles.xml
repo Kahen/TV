@@ -107,6 +107,10 @@
         <item name="android:textSize">14sp</item>
     </style>
 
+    <style name="Control.Overlay" parent="Control">
+        <item name="android:background">@drawable/selector_controller_action</item>
+    </style>
+
     <style name="Control.Script" parent="Control">
         <item name="android:layout_marginEnd">8dp</item>
     </style>

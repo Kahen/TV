@@ -63,3 +63,20 @@ and licenses, pin their hashes, check the expected classes/resources and
 native libraries, and then run both flavor builds and playback checks.
 Do not commit unverified archives or copy libraries out of an official APK
 as a substitute for matching build inputs.
+
+### Build versus distribution
+
+For CI, assemble the Leanback and mobile debug variants, then verify each
+of the four expected (flavor × ARM ABI) APKs using Android's APK signature
+verifier. This does not install an APK or replace playback verification.
+The workflow reports missing required AARs before trying the same full
+Gradle build; a successful static resource check is not a packaging pass.
+
+Upstream Gradle's `exportLeanbackReleaseApks` and
+`exportMobileReleaseApks` tasks copy already-built APKs into the local
+`Release/apk` directory. The separate
+[`FongMi/Release`](https://github.com/FongMi/Release) repository hosts
+published binaries and runtime modules, not the app source or the AARs
+required here. [`Kahen/Release`](https://github.com/Kahen/Release) is
+already a fork of that distribution repository. No publication is part
+of the UI check.

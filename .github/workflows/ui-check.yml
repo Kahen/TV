@@ -59,6 +59,15 @@ jobs:
                 ;;
             esac
           done < "$work/paths"
+      - name: Report whether the required local player AARs are staged
+        run: |
+          for name in lib-mpvplayer-release.aar lib-decoder-ffmpeg-release.aar; do
+            if [[ -s "app/libs/$name" ]]; then
+              printf '%s present; Gradle will verify compatibility.\n' "$name"
+            else
+              echo "::warning file=app/libs::$name is absent or empty; the upstream native packaging checks require it."
+            fi
+          done
       - name: Generate a disposable local signing key
         run: |
           test ! -e local.properties
@@ -70,8 +79,5 @@ jobs:
             "${ANDROID_HOME:?}" "$key_file" > local.properties
       - name: Assemble both Android flavors
         run: bash gradlew --no-daemon :app:assembleLeanbackDebug :app:assembleMobileDebug
-      - name: Confirm both APK outputs (do not upload)
-        run: |
-          for flavor in leanback mobile; do
-            test -n "$(find "app/build/outputs/apk/$flavor/debug" -type f -name '*.apk' -size +0c -print -quit)"
-          done
+      - name: Verify both flavors and both ABI APK signatures (do not upload)
+        run: bash ci/check-ui-apks.sh "${ANDROID_HOME:?}/build-tools/37.0.0/apksigner"

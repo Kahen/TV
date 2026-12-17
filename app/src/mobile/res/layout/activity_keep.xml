@@ -11,10 +11,12 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/shape_mobile_library_toolbar"
         app:menu="@menu/menu_keep"
         app:navigationIconTint="@android:color/white"
         app:title="@string/app_keep"
-        app:titleTextAppearance="@style/ToolbarTextAppearance" />
+        app:titleTextAppearance="@style/ToolbarTextAppearance"
+        app:titleTextColor="@android:color/white" />
 
     <com.fongmi.android.tv.ui.custom.ProgressLayout
         android:id="@+id/progressLayout"

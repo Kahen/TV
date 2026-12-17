@@ -7,6 +7,7 @@
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/top"
+        android:background="@color/playback_overlay_panel"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:gravity="center_vertical"
@@ -124,6 +125,7 @@
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:id="@+id/bottom"
+        android:background="@color/playback_overlay_panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"

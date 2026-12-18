@@ -59,6 +59,8 @@ jobs:
                 ;;
             esac
           done < "$work/paths"
+      - name: Test player input diagnostics with marker-only fixtures
+        run: python3 ci/test-player-inputs.py -v
       - name: Report local player input markers
         run: python3 ci/check-player-inputs.py --report-only
       - name: Generate a disposable local signing key

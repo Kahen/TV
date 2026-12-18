@@ -43,7 +43,7 @@ publish APKs automatically. New features belong to separate work after this UI p
 The current Android UI check compiles changed XML independently of the full
 APK build. The full build remains mandatory and currently stops at the
 missing `exo_duration` ID in Leanback data binding
-([CI evidence](https://github.com/Kahen/TV/actions/runs/49837007128)).
+([CI evidence](https://github.com/Kahen/TV/actions/runs/50165539414)).
 Do not substitute a stub resource or switch to the feature-reduced build.
 
 The official `FongMi/media` snapshots
@@ -53,6 +53,11 @@ both contain `exo_duration`, but a source-tree comparison against TV 5.9.3
 found neither contains the current `BdjRuntime`, `MpvScriptClient`, or
 `FfmpegMotionInterpolationController` sources. The older snapshots are
 useful for tracing dependencies, not drop-in dependencies.
+
+The public [5.9.5 update](https://github.com/FongMi/TV/commit/3eaf8c6a35558c797c7ac03dd5ca3d9275871de88)
+still consumes local AARs and references `exo_duration` in the Leanback
+layout. Both named player AARs are absent from that public app tree, so
+this update is not a verified build-input source. Keep the 5.9.3 UI baseline.
 
 The 5.9.3 Gradle configuration consumes local AAR inputs from `app/libs`.
 For both ARM ABIs the native packaging validation explicitly requires

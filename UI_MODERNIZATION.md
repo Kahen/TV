@@ -77,7 +77,9 @@ verifier. This does not install an APK or replace playback verification.
 Run `python3 ci/check-player-inputs.py [directory]` against authorized
 local AARs before attempting assembly. It reads archive tables and a small
 sample of build markers only: required multipack entries for both ARM ABIs,
-selected classes in `classes.jar`, and `exo_duration` in `R.txt`. This is not
+selected classes in `classes.jar`, and sampled Media3 resources in `R.txt`
+(including `exo_duration`). Both flavors need the common Media3 classes and
+UI resources even if the two native archives exist. This is not
 proof of compatibility, licensing, exact Java signatures, ABI or linkage.
 After staged inputs and the SDK/signing setup, start with the upstream tasks
 `:app:verifyLeanbackDebugMpvNative` and `:app:verifyMobileDebugMpvNative` to

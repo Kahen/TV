@@ -12,10 +12,17 @@ CHECKER = Path(__file__).with_name("check-player-inputs.py")
 MPV = "lib-mpvplayer-release.aar"
 FFMPEG = "lib-decoder-ffmpeg-release.aar"
 CLASSES = (
+    "androidx/media3/common/MediaItem.class",
     "androidx/media3/mpvplayer/MpvLibrary.class",
     "androidx/media3/mpvplayer/MpvScriptClient.class",
     "androidx/media3/exoplayer/iso/BdjRuntime.class",
     "androidx/media3/decoder/ffmpeg/FfmpegMotionInterpolationController.class",
+)
+
+RESOURCE_NAMES = (
+    "id exo_duration", "id exo_progress",
+    "attr resize_mode", "attr use_artwork", "attr use_controller", "attr keep_content_on_player_reset",
+    "drawable media3_icon_heart_filled", "drawable exo_ic_play_circle_filled",
 )
 
 
@@ -25,7 +32,7 @@ class PlayerInputChecks(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
 
-    def fixture(self, *, skip="", resource="exo_duration", classes=CLASSES):
+    def fixture(self, *, skip="", resources=RESOURCE_NAMES, classes=CLASSES):
         nested = io.BytesIO()
         with ZipFile(nested, "w") as jar:
             for entry in classes:
@@ -42,7 +49,7 @@ class PlayerInputChecks(unittest.TestCase):
                             aar.writestr(path, b"test marker")
                 if name == MPV:
                     aar.writestr("classes.jar", nested.getvalue())
-                    aar.writestr("R.txt", f"int id {resource} 0x7f000001\n")
+                    aar.writestr("R.txt", "".join(f"int {marker} 0x7f000001\n" for marker in resources))
 
     def check(self, *args):
         return subprocess.run(
@@ -64,11 +71,20 @@ class PlayerInputChecks(unittest.TestCase):
         self.assertIn(entry, result.stdout)
 
     def test_exact_class_and_resource_are_required(self):
-        self.fixture(resource="exo_duration_extra", classes=CLASSES[:-1])
+        self.fixture(resources=("id exo_duration_extra",) + RESOURCE_NAMES[1:], classes=CLASSES[:-1])
         result = self.check()
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(CLASSES[-1], result.stdout)
         self.assertIn("marker not found: id exo_duration", result.stdout)
+
+    def test_named_native_archives_do_not_replace_common_and_ui_media3(self):
+        self.fixture(resources=("id exo_duration", "attr exo_progress"), classes=CLASSES[1:])
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("androidx/media3/common/MediaItem.class", result.stdout)
+        self.assertIn("Local R.txt marker not found: id exo_progress", result.stdout)
+        self.assertIn("Local R.txt marker not found: drawable media3_icon_heart_filled", result.stdout)
+        self.assertNotIn("archive missing", result.stdout)
 
     def test_corrupt_archive_reports_finding_in_both_modes(self):
         self.fixture()

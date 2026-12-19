@@ -1,7 +1,6 @@
 """Read-only first pass over trusted local upstream build inputs, not a build."""
 import argparse
 import io
-import re
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
@@ -12,16 +11,28 @@ NATIVE = {
     "lib-decoder-ffmpeg-release.aar": ("libffmpeg.so", "libffmpegJNI.so"),
 }
 CLASSES = {
+    "androidx/media3/common/MediaItem.class",
     "androidx/media3/mpvplayer/MpvLibrary.class",
     "androidx/media3/mpvplayer/MpvScriptClient.class",
     "androidx/media3/exoplayer/iso/BdjRuntime.class",
     "androidx/media3/decoder/ffmpeg/FfmpegMotionInterpolationController.class",
 }
 
+RESOURCES = {
+    (b"id", b"exo_duration"),
+    (b"id", b"exo_progress"),
+    (b"attr", b"resize_mode"),
+    (b"attr", b"use_artwork"),
+    (b"attr", b"use_controller"),
+    (b"attr", b"keep_content_on_player_reset"),
+    (b"drawable", b"media3_icon_heart_filled"),
+    (b"drawable", b"exo_ic_play_circle_filled"),
+}
+
 
 def check(root):
     missing = set(CLASSES)
-    duration = False
+    resources = set(RESOURCES)
     errors = []
     archives = {path.name: path for path in root.glob("*.aar") if path.is_file() and not path.is_symlink()}
     for path, libs in NATIVE.items():
@@ -39,16 +50,18 @@ def check(root):
                             errors.append(f"{name}: missing, duplicate, or invalid {member}")
                 for item in entries:
                     if item.filename == "R.txt" and item.file_size <= 8 * 1024 * 1024:
-                        duration |= any(re.match(rb"^int\s+id\s+exo_duration(?:\s|$)", line)
-                                        for line in aar.read(item).splitlines())
+                        for line in aar.read(item).splitlines():
+                            fields = line.split()
+                            if len(fields) == 4 and fields[0] == b"int":
+                                resources.discard((fields[1], fields[2]))
                     if item.filename == "classes.jar" and 0 < item.file_size <= 64 * 1024 * 1024:
                         with ZipFile(io.BytesIO(aar.read(item))) as jar:
                             missing.difference_update(jar.namelist())
         except (OSError, ValueError, BadZipFile, RuntimeError, NotImplementedError) as exc:
             errors.append(f"{name}: could not inspect archives ({type(exc).__name__})")
     errors.extend(f"Local classes.jar marker not found: {name}" for name in sorted(missing))
-    if not duration:
-        errors.append("Local R.txt marker not found: id exo_duration")
+    errors.extend(f"Local R.txt marker not found: {kind.decode()} {name.decode()}"
+                  for kind, name in sorted(resources))
     return errors
 
 

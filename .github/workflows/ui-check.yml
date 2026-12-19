@@ -78,6 +78,6 @@ jobs:
           printf 'sdk.dir=%s\nstoreFile=%s\nkeyAlias=tv-ci\nstorePassword=local-ci-only\n' \
             "${ANDROID_HOME:?}" "$key_file" > local.properties
       - name: Assemble both Android flavors
-        run: bash gradlew --no-daemon :app:assembleLeanbackDebug :app:assembleMobileDebug
+        run: bash gradlew --no-daemon --continue :app:assembleLeanbackDebug :app:assembleMobileDebug
       - name: Verify both flavors and both ABI APK signatures (do not upload)
         run: bash ci/check-ui-apks.sh "${ANDROID_HOME:?}/build-tools/37.0.0/apksigner"

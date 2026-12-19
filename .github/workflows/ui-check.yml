@@ -59,6 +59,11 @@ jobs:
                 ;;
             esac
           done < "$work/paths"
+      - name: Verify presentation PRs keep existing layout interactions
+        if: startsWith(github.head_ref, 'ui/')
+        run: |
+          python3 ci/test-ui-layout-bindings.py -v
+          python3 ci/check-ui-layout-bindings.py HEAD^1 HEAD
       - name: Test player input diagnostics with marker-only fixtures
         run: python3 ci/test-player-inputs.py -v
       - name: Report local player input markers

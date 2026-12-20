@@ -17,24 +17,27 @@
         android:singleLine="true"
         android:textColor="@color/selector_control"
         android:textSize="14sp"
-        app:backgroundTint="@color/selector_button"
+        app:backgroundTint="@color/site_picker_surface"
+        app:cornerRadius="12dp"
         app:strokeColor="@color/selector_stroke"
         tools:text="泥巴" />
 
     <com.fongmi.android.tv.ui.custom.DialogActionView
         android:id="@+id/search"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="centerInside"
         android:src="@drawable/ic_site_search" />
 
     <com.fongmi.android.tv.ui.custom.DialogActionView
         android:id="@+id/change"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="centerInside"
         android:src="@drawable/ic_site_change" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

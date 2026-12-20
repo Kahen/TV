@@ -8,6 +8,7 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/settingToolbar"
+        android:background="#1C222C"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:menu="@menu/menu_setting"
@@ -41,7 +42,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
                     android:layout_weight="1"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textview.MaterialTextView
@@ -59,7 +60,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="@color/white"
+                        android:textColor="#C1CCDB"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -70,7 +71,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_home" />
 
@@ -78,7 +79,7 @@
                     android:id="@+id/vodHistory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_history" />
 
@@ -97,7 +98,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
                     android:layout_weight="1"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textview.MaterialTextView
@@ -115,7 +116,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="@color/white"
+                        android:textColor="#C1CCDB"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -126,7 +127,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_home" />
 
@@ -134,7 +135,7 @@
                     android:id="@+id/liveHistory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_history" />
 
@@ -153,7 +154,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
                     android:layout_weight="1"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:orientation="horizontal">
 
                     <com.google.android.material.textview.MaterialTextView
@@ -171,7 +172,7 @@
                         android:ellipsize="middle"
                         android:gravity="end"
                         android:singleLine="true"
-                        android:textColor="@color/white"
+                        android:textColor="#C1CCDB"
                         android:textSize="16sp"
                         tools:text="https://" />
 
@@ -182,7 +183,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="12dp"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_home" />
 
@@ -190,7 +191,7 @@
                     android:id="@+id/wallRefresh"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/shape_item"
+                    android:background="@drawable/shape_setting_surface"
                     android:padding="7dp"
                     android:src="@drawable/ic_setting_refresh" />
 
@@ -201,7 +202,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -218,7 +219,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -235,7 +236,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -251,7 +252,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="Medium" />
 
@@ -262,7 +263,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -278,7 +279,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="Auto" />
 
@@ -289,7 +290,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -305,7 +306,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="Off" />
 
@@ -316,7 +317,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -332,7 +333,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="Google" />
 
@@ -342,7 +343,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal"
                 android:padding="0dp">
 
@@ -382,7 +383,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -398,7 +399,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="1.0 MB" />
 
@@ -409,7 +410,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/shape_item"
+                android:background="@drawable/shape_setting_surface"
                 android:orientation="horizontal">
 
                 <com.google.android.material.textview.MaterialTextView
@@ -425,7 +426,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="end"
-                    android:textColor="@color/white"
+                    android:textColor="#C1CCDB"
                     android:textSize="16sp"
                     tools:text="1.2.1" />
 

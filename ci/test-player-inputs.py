@@ -26,13 +26,22 @@ RESOURCE_NAMES = (
 )
 
 
+def synthetic_elf_header(abi):
+    # Header-shaped test bytes only. No program headers, sections, or executable code.
+    bits = 2 if abi == "arm64-v8a" else 1
+    machine = 183 if abi == "arm64-v8a" else 40
+    prefix = b"\x7fELF" + bytes((bits, 1, 1)) + bytes(9)
+    fields = (3).to_bytes(2, "little") + machine.to_bytes(2, "little")
+    return (prefix + fields).ljust(64 if bits == 2 else 52, b"\0")
+
+
 class PlayerInputChecks(unittest.TestCase):
     def setUp(self):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
 
-    def fixture(self, *, skip="", resources=RESOURCE_NAMES, classes=CLASSES):
+    def fixture(self, *, skip="", resources=RESOURCE_NAMES, classes=CLASSES, override=None):
         nested = io.BytesIO()
         with ZipFile(nested, "w") as jar:
             for entry in classes:
@@ -46,7 +55,7 @@ class PlayerInputChecks(unittest.TestCase):
                     for library in libraries:
                         path = f"jni/{abi}/{library}"
                         if path != skip:
-                            aar.writestr(path, b"test marker")
+                            aar.writestr(path, (override or {}).get(path, synthetic_elf_header(abi)))
                 if name == MPV:
                     aar.writestr("classes.jar", nested.getvalue())
                     aar.writestr("R.txt", "".join(f"int {marker} 0x7f000001\n" for marker in resources))
@@ -61,7 +70,7 @@ class PlayerInputChecks(unittest.TestCase):
         self.fixture()
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("ABI and build not verified", result.stdout)
+        self.assertIn("linkage and build not verified", result.stdout)
 
     def test_missing_32_bit_entry_fails_even_when_64_bit_entry_exists(self):
         entry = "jni/armeabi-v7a/libmpv.so"
@@ -69,6 +78,24 @@ class PlayerInputChecks(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(entry, result.stdout)
+
+    def test_rejects_elf_from_the_other_abi_despite_correct_filename(self):
+        entry = "jni/armeabi-v7a/libmpv.so"
+        self.fixture(override={entry: synthetic_elf_header("arm64-v8a")})
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"{entry} is not an ELF shared object for armeabi-v7a", result.stdout)
+
+    def test_rejects_non_elf_and_non_shared_entries(self):
+        mpv = "jni/arm64-v8a/libmpv.so"
+        decoder = "jni/arm64-v8a/libffmpeg.so"
+        header = bytearray(synthetic_elf_header("arm64-v8a"))
+        header[16:18] = (2).to_bytes(2, "little")  # ET_EXEC rather than ET_DYN.
+        self.fixture(override={mpv: b"not an elf", decoder: bytes(header)})
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"{mpv} is not an ELF shared object for arm64-v8a", result.stdout)
+        self.assertIn(f"{decoder} is not an ELF shared object for arm64-v8a", result.stdout)
 
     def test_exact_class_and_resource_are_required(self):
         self.fixture(resources=("id exo_duration_extra",) + RESOURCE_NAMES[1:], classes=CLASSES[:-1])

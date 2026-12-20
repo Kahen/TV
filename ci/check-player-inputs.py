@@ -5,7 +5,11 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 
-ABIS = ("arm64-v8a", "armeabi-v7a")
+# ELF class, e_machine, and minimum header length for each Android ABI.
+ABI_HEADERS = {
+    "arm64-v8a": (2, 183, 64),  # ELF64 / EM_AARCH64
+    "armeabi-v7a": (1, 40, 52),  # ELF32 / EM_ARM
+}
 NATIVE = {
     "lib-mpvplayer-release.aar": ("libmpv.so", "libplayer.so", "libc++_shared.so"),
     "lib-decoder-ffmpeg-release.aar": ("libffmpeg.so", "libffmpegJNI.so"),
@@ -30,6 +34,16 @@ RESOURCES = {
 }
 
 
+def matching_shared_object_header(header, abi):
+    elf_class, machine, header_size = ABI_HEADERS[abi]
+    return (
+        len(header) >= header_size
+        and header[:7] == b"\x7fELF" + bytes((elf_class, 1, 1))  # Little endian, current version.
+        and int.from_bytes(header[16:18], "little") == 3  # ET_DYN
+        and int.from_bytes(header[18:20], "little") == machine
+    )
+
+
 def check(root):
     missing = set(CLASSES)
     resources = set(RESOURCES)
@@ -42,12 +56,17 @@ def check(root):
         try:
             with ZipFile(path) as aar:
                 entries = aar.infolist()
-                for abi in ABIS:
+                for abi in ABI_HEADERS:
                     for lib in NATIVE.get(name, ()):
                         member = f"jni/{abi}/{lib}"
-                        sizes = [item.file_size for item in entries if item.filename == member]
-                        if len(sizes) != 1 or not 0 < sizes[0] <= 128 * 1024 * 1024:
+                        matches = [item for item in entries if item.filename == member]
+                        if len(matches) != 1 or not 0 < matches[0].file_size <= 128 * 1024 * 1024:
                             errors.append(f"{name}: missing, duplicate, or invalid {member}")
+                            continue
+                        # Sample only the ELF header. Do not extract or execute any library.
+                        with aar.open(matches[0]) as binary:
+                            if not matching_shared_object_header(binary.read(64), abi):
+                                errors.append(f"{name}: {member} is not an ELF shared object for {abi}")
                 for item in entries:
                     if item.filename == "R.txt" and item.file_size <= 8 * 1024 * 1024:
                         for line in aar.read(item).splitlines():
@@ -74,7 +93,7 @@ def main():
     for error in errors:
         print(error)
     if not errors:
-        print("Sampled class, resource, and native-entry markers found; ABI and build not verified.")
+        print("Sampled class, resource, and native-entry markers found; linkage and build not verified.")
     return int(bool(errors) and not args.report_only)
 
 

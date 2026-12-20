@@ -17,7 +17,8 @@
         android:singleLine="true"
         android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
-        app:backgroundTint="@color/selector_button"
+        app:backgroundTint="@color/config_history_surface"
+        app:cornerRadius="12dp"
         app:strokeColor="@color/selector_stroke"
         tools:text="https://fongmi.github.io/cat.json" />
 

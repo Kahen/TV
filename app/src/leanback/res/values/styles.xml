@@ -125,7 +125,7 @@
 
     <style name="PlaybackDialogAction" parent="Widget.Material3.Button.TonalButton">
         <item name="strokeColor">@color/selector_playback_dialog_action</item>
-        <item name="strokeWidth">1.5dp</item>
+        <item name="strokeWidth">2dp</item>
     </style>
 
     <style name="PlaybackDialogTabs">
@@ -138,7 +138,7 @@
 
     <style name="PlaybackDialogTab" parent="Widget.Material3.Button.OutlinedButton">
         <item name="strokeColor">@color/selector_playback_dialog_tab</item>
-        <item name="strokeWidth">1.5dp</item>
+        <item name="strokeWidth">2dp</item>
     </style>
 
     <style name="PlaybackDialogSwitch" parent="Widget.Tv.MaterialSwitch">

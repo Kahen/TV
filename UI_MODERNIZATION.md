@@ -41,10 +41,7 @@ publish APKs automatically. New features belong to separate work after this UI p
 ## Full-player build inputs
 
 The current Android UI check compiles changed XML independently of the full
-APK build. The full build remains mandatory and currently stops at the
-missing `exo_duration` ID in Leanback data binding
-([CI evidence](https://github.com/Kahen/TV/actions/runs/50165539414)).
-Do not substitute a stub resource or switch to the feature-reduced build.
+APK build. On both flavors, [full assembly](https://github.com/Kahen/TV/actions/runs/50519643742/job/155881902242) reports missing MPV/FFmpeg archives and missing shared Media3 classes/resources. Leanback also fails binding for `exo_duration`. These failures are separate from the passing wallpaper, XML and layout-binding checks. Do not add stub resources or change playback engines to make assembly pass.
 
 The official `FongMi/media` snapshots
 [`2bc2078`](https://github.com/FongMi/media/tree/2bc207851df311340767e913931ca7b28cab1794)
@@ -58,6 +55,8 @@ The public [5.9.5 update](https://github.com/FongMi/TV/commit/3eaf8c6a35558c797c
 still consumes local AARs and references `exo_duration` in the Leanback
 layout. Both named player AARs are absent from that public app tree, so
 this update is not a verified build-input source. Keep the 5.9.3 UI baseline.
+
+Do not confuse this fork's `release` (from upstream `fongmi`) with the upstream [`release` source branch](https://github.com/FongMi/TV/commit/9d41f2e0c803c1ebf03e5b1fb6f9b0dd9245ac50). The latter uses the official AndroidX stack; its `PlayerManager` does not have this baseline's FFmpeg motion-interpolation controller. It has not been verified as an equivalent or cleanly buildable substitute. The upstream [5.9.7 release assets](https://github.com/FongMi/Release/releases/expanded_assets/5.9.7) are finished APKs, not the matching compile libraries.
 
 The 5.9.3 Gradle configuration consumes local AAR inputs from `app/libs`.
 For both ARM ABIs the native packaging validation explicitly requires
@@ -95,3 +94,13 @@ published binaries and runtime modules, not the app source or the AARs
 required here. [`Kahen/Release`](https://github.com/Kahen/Release) is
 already a fork of that distribution repository. No publication is part
 of the UI check.
+
+### Evidence order before handing off a candidate
+
+| Gate | Required proof |
+| --- | --- |
+| Input provenance | Record authorized supplier, version, license, archive checksum, and target baseline; no signing secret or private archive in a commit. |
+| Packaging | Both original Gradle flavor builds, all four expected ABI outputs, temporary signatures verified, exact tested revision recorded. |
+| TV interaction | Owned fixture; remote focus, Back and focus restoration in home/search, episode selector, guide, player dialogs and settings. Includes default graphite and one original wallpaper. |
+| Mobile interaction | Touch and back navigation, phone and tablet portrait/landscape, larger text, exiting overlays and preserving user settings. |
+| Handoff | Private candidate artifacts only, tested revision and limitations attached. Static XML success alone is not a candidate. |

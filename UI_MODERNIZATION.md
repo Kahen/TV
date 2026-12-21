@@ -95,6 +95,20 @@ required here. [`Kahen/Release`](https://github.com/Kahen/Release) is
 already a fork of that distribution repository. No publication is part
 of the UI check.
 
+### Reproduce the static resource check
+
+With Android SDK Build Tools 37 installed, run the same check used by CI:
+
+```sh
+python3 ci/check-ui-resources.py <original-tree> <candidate-tree> "$ANDROID_HOME/build-tools/37.0.0/aapt2"
+python3 ci/check-ui-layout-bindings.py <original-tree> <candidate-tree>
+```
+
+Pass Git refs or exact tree IDs. For a local staged stack, `git write-tree`
+prints the candidate tree. The XML compiler reads that exact revision, not
+the editable working copy, and separates same-name resources in each flavor.
+This check does not link resources, assemble an APK, or test interaction.
+
 ### Evidence order before handing off a candidate
 
 | Gate | Required proof |

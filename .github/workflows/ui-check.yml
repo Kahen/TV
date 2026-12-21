@@ -45,20 +45,7 @@ jobs:
           packages: 'platforms;android-37.0 build-tools;37.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Compile changed UI resources without linking
-        run: |
-          work="$(mktemp -d "${RUNNER_TEMP}/tv-aapt.XXXXXX")"
-          trap 'rm -rf "$work"' EXIT
-          aapt="${ANDROID_HOME:?}/build-tools/37.0.0/aapt2"
-          test -x "$aapt"
-          git diff --name-only -z --diff-filter=ACMR HEAD^1 HEAD > "$work/paths"
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              app/src/*/res/*/*.xml)
-                printf 'Compiling %s\n' "$path"
-                "$aapt" compile -o "$(mktemp -d "$work/file.XXXXXX")" "$path"
-                ;;
-            esac
-          done < "$work/paths"
+        run: python3 ci/check-ui-resources.py HEAD^1 HEAD "${ANDROID_HOME:?}/build-tools/37.0.0/aapt2"
       - name: Verify presentation PRs keep existing layout interactions
         if: startsWith(github.head_ref, 'ui/')
         run: |
